@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F7D6D0">
+<title>LIL POCAS · Seller</title>
+<!-- LIL POCAS — UI SELLER (peran tambahan dari akun buyer). Jenis titipan via popup: Official tersedia, Unofficial (merch) segera. Mock: localStorage. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<link rel="stylesheet" href="{{ asset('css/seller.css') }}">
+</head>
+<body>
+
+<div id="hdr"></div>
+<div id="app"></div>
+<nav class="tabbar" id="tabbar"></nav>
+<div class="toast" id="toast"></div>
+<div class="sheet" id="sheet"><div class="sheet-bx" id="sheetBox"></div></div>
+
+<script src="{{ asset('js/seller.js') }}"></script>
+</body>
+</html>

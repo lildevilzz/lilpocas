@@ -1,0 +1,474 @@
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var WA="https://wa.me/6285101404626";
+
+var MEM={};
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return (k in MEM)?MEM[k]:null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){MEM[k]=v}}
+function lsDel(k){try{localStorage.removeItem(k)}catch(e){delete MEM[k]}}
+
+/* ===== DATA MASTER ===== */
+var MEMBERS=["Heeseung","Jay","Jake","Sunghoon","Sunoo","Jungwon","Ni-ki","OT7"];
+var ERAS=["Border: Day One","Border: Carnival","Dimension: Dilemma","Dimension: Answer","Manifesto: Day 1","Dark Blood","Orange Blood","Sweet Venom","Romance: Untold","MEMORABILIA","Desire: Unleash","Fate Tour"];
+var ORGS=["KR","JP","CN","WEST","ID"];
+var CL={sealed:"Sealed",mint:"Mint",near_mint:"Near Mint",very_good:"Very Good",good:"Good"};
+var BANKS=["BCA","Mandiri","BNI","BRI","SeaBank","Jago","DANA","OVO","GoPay"];
+var FEE=5000;
+
+/* FITUR FLAG: titipan sementara CUMA official.
+   Popup jenis selalu tampil Official + Unofficial (merch), tapi opsi unofficial
+   tampil disabled + badge "segera" selama flag ini false.
+   Kalau nanti mau buka unofficial (merch): ganti false -> true.
+   Opsi merch otomatis jadi bisa dipilih — tanpa edit lain. */
+var UNOFFICIAL_OPEN=false;
+
+/* status titipan: pending -> approved -> in_transit -> stored -> sold -> settled */
+var ST={
+ pending:{t:"Nunggu ACC admin",cls:"",w:10},
+ approved:{t:"Di-ACC · siap kirim",cls:"pink",w:30},
+ in_transit:{t:"Otw ke gudang",cls:"pink",w:50},
+ stored:{t:"Aman di gudang",cls:"pink",w:70},
+ sold:{t:"Laku · dana diproses",cls:"ink",w:88},
+ settled:{t:"Dana cair",cls:"ok",w:100}
+};
+var ORDER=["pending","approved","in_transit","stored","sold","settled"];
+
+var rp=function(n){return "Rp"+n.toLocaleString("id-ID")};
+var rnd5=function(){var s="ABCDEFGHJKMNPQRSTUVWXYZ23456789",r="",i;for(i=0;i<5;i++)r+=s[Math.floor(Math.random()*s.length)];return r};
+var esc=function(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")};
+var MO=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+function fmtD(d){return d.getDate()+" "+MO[d.getMonth()]}
+function dAgo(n){var d=new Date();d.setDate(d.getDate()-n);return fmtD(d)}
+function today(){return fmtD(new Date())}
+
+/* ===== IKON ===== */
+var I={
+ store:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9.5 6 5h12l1.5 4.5"/><path d="M4.5 9.5v10h15v-10"/><path d="M4.5 9.5h15"/><path d="M10 19.5v-5h4v5"/></svg>',
+ box:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5l-8.5-4z"/><path d="M3.5 7.5 12 11.5l8.5-4M12 11.5v9"/></svg>',
+ wallet:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6.5" width="17" height="13" rx="2.5"/><path d="M3.5 10.5h17"/><path d="M15.5 14.5h2.5"/></svg>',
+ plus:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+ user:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20a7.4 7.4 0 0 1 14.4 0"/></svg>',
+ back:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+ wa:'<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm5.5 14.1c-.2.7-1.3 1.3-1.9 1.4-.5.1-1.1.2-3.5-.7-2.9-1.2-4.8-4.1-4.9-4.3-.2-.2-1.2-1.6-1.2-3s.7-2.1 1-2.4c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .7.5s.9 2.1.9 2.3c.1.2.1.4 0 .6-.3.7-.7 1-.5 1.4.7 1.2 1.6 2 2.8 2.6.3.2.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.2 1c.3.2.5.3.6.4 0 .2 0 .7-.2 1.4z"/></svg>',
+ cam:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" style="margin:0 auto 6px"><path d="M4.5 7.5h3l1.7-2.5h5.6l1.7 2.5h3A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V9a1.5 1.5 0 0 1 1.5-1.5z"/><circle cx="12" cy="13" r="3.5"/></svg>'
+};
+
+/* ===== AKUN: SAMA PERSIS DENGAN HALAMAN BUYER =====
+   - users  : localStorage "pc_users"  (dibuat & dipakai halaman buyer)
+   - sesi   : localStorage "pc_session" (shared — login di buyer tetap kepake di sini)
+   - seller : peran tambahan di akun yang sama, data titipan di "pc_seller_<username>" */
+function loadUsers(){
+ var u=null;try{u=JSON.parse(lsGet("pc_users")||"null")}catch(e){u=null}
+ if(!u||!u.length){
+  u=[{username:"rin_enha",email:"rin@demo.id",pass:"demo123",full_name:"Rin Demo",city:"Medan"}];
+  lsSet("pc_users",JSON.stringify(u));
+ }
+ return u;
+}
+function findUser(un){
+ var f=null,ul=loadUsers();
+ ul.forEach(function(x){if(x.username.toLowerCase()===String(un||"").toLowerCase())f=x});
+ return f;
+}
+function sesLoad(){try{SES=JSON.parse(lsGet("pc_session")||"null")}catch(e){SES=null}}
+function sesSet(v){v?lsSet("pc_session",JSON.stringify(v)):lsDel("pc_session")}
+
+var SES=null,SL=null;
+function dataKey(u){return "pc_seller_"+u}
+function slLoad(){
+ if(!SES){SL=null;return}
+ var d=null;try{d=JSON.parse(lsGet(dataKey(SES.username))||"null")}catch(e){}
+ if(!d){d=seed(SES.username);lsSet(dataKey(SES.username),JSON.stringify(d))}
+ SL=d;
+}
+function slSave(){if(SES&&SL)lsSet(dataKey(SES.username),JSON.stringify(SL))}
+
+/* mock: 1 pending, 1 approved (belum kirim), 1 in_transit, 1 stored, 1 sold, 1 settled — semua official */
+function seed(u){
+ function it(id,name,member,era,ver,cond,org,type,price,status,o){
+  o=o||{};
+  return {id:id,code:"KSN-"+rnd5(),name:name,member:member,era:era,ver:ver,cond:cond,org:org,type:type,price:price,status:status,photo:true,
+   created:o.c||"",approvedAt:o.a||"",resi:o.r||"",shippedAt:o.s||"",storedAt:o.st||"",soldAt:o.so||"",settledAt:o.se||""};
+ }
+ return {username:u,bank:"",bank_no:"",seq:6,items:[
+  it(5,"PC Jungwon Dark Blood Fansign","Jungwon","Dark Blood","Fansign","very_good","KR","official",210000,"approved",{c:dAgo(3),a:dAgo(2)}),
+  it(6,"PC Heeseung Weverse POB","Heeseung","Romance: Untold","Weverse POB","mint","KR","official",85000,"pending",{c:dAgo(1)}),
+  it(4,"PC Ni-ki Orange Blood JP","Ni-ki","Orange Blood","JP Ver.","mint","JP","official",65000,"in_transit",{c:dAgo(4),a:dAgo(3),r:"JX0031192445",s:dAgo(1)}),
+  it(3,"PC Sunoo Weverse Gift","Sunoo","MEMORABILIA","Weverse Gift","mint","KR","official",70000,"stored",{c:dAgo(8),a:dAgo(7),r:"JX002987110",s:dAgo(5),st:dAgo(4)}),
+  it(2,"PC Sunghoon Sweet Venom Weverse POB","Sunghoon","Sweet Venom","Weverse POB","mint","KR","official",75000,"sold",{c:dAgo(12),a:dAgo(11),r:"JX002714508",s:dAgo(9),st:dAgo(8),so:dAgo(2)}),
+  it(1,"PC Jake Makestar POB","Jake","Border: Carnival","Makestar POB","mint","KR","official",78000,"settled",{c:dAgo(20),a:dAgo(19),r:"JX002311952",s:dAgo(17),st:dAgo(16),so:dAgo(9),se:dAgo(7)})
+ ]};
+}
+
+/* ===== HELPERS ===== */
+function cFind(id){var r=null;SL.items.forEach(function(i){if(i.id===id)r=i});return r}
+function byStatus(s){return SL.items.filter(function(i){return i.status===s})}
+function sumOf(a){return a.reduce(function(x,i){return x+i.price},0)}
+function earned(){return sumOf(byStatus("sold"))+sumOf(byStatus("settled"))}
+function toast(m){var t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(window._t);window._t=setTimeout(function(){t.classList.remove("show")},2200)}
+function openSheet(html){$("sheetBox").innerHTML='<div class="grab"></div>'+html;$("sheet").classList.add("on")}
+function closeSheet(){$("sheet").classList.remove("on")}
+function animateBars(){var b=document.querySelectorAll(".bar i[data-w]");b.forEach(function(el){el.style.width="0%";requestAnimationFrame(function(){requestAnimationFrame(function(){el.style.width=el.getAttribute("data-w")+"%"})})})}
+
+/* ===== ROUTER + SCROLL PRESERVATION ===== */
+var app,hdr,tabbar,cur="login",TF="all",apType="official",apPhoto=false,_sy=0;
+var TABS=[["dash","Beranda",I.store],["titipan","Titipan",I.box],["ajukan","Titipkan",I.plus],["uang","Uang",I.wallet],["profil","Profil",I.user]];
+
+function render(){
+ if(!SES&&cur!=="login")cur="login";
+ if(SES&&cur==="login")cur="dash";
+ header();
+ app.innerHTML='<main class="page-in" style="max-width:1104px;margin:0 auto;padding:22px clamp(18px,4.5vw,48px) 50px">'+V[cur]()+"</main>";
+ animateBars();
+}
+function go(v){cur=v;render();window.scrollTo(0,0)}
+function softRender(){_sy=window.scrollY||document.documentElement.scrollTop;render();window.scrollTo(0,_sy)}
+
+function header(){
+ if(!SES){
+  hdr.innerHTML='<header><div class="hd"><div class="logo"><span>LIL</span><b>POCAS</b></div><div class="icons"><span class="tag">SELLER</span></div></div></header>';
+  tabbar.innerHTML="";return;
+ }
+ var pills="";TABS.forEach(function(t){pills+='<button type="button" class="'+(cur===t[0]?"on":"")+'" data-go="'+t[0]+'">'+t[1]+'</button>'});
+ var tabs="";TABS.forEach(function(t){tabs+='<button type="button" class="tab '+(cur===t[0]?"on":"")+'" data-go="'+t[0]+'"><i>'+t[2]+'</i>'+t[1]+'</button>'});
+ hdr.innerHTML='<header><div class="hd"><div class="logo" data-go="dash"><span>LIL</span><b>POCAS</b></div><span class="tag">@'+esc(SES.username)+' · SELLER</span><div class="navpills">'+pills+'</div><div class="icons"><a class="ibtn" href="'+WA+'" target="_blank" title="WhatsApp Admin">'+I.wa+'</a><button type="button" class="ibtn '+(cur==="profil"?"on":"")+'" data-go="profil" title="Profil & rekening">'+I.user+'</button></div></div></header>';
+ tabbar.innerHTML=tabs;
+}
+
+/* ===== VIEWS ===== */
+var V={};
+
+V.login=function(){
+ return '<div class="auth"><div class="art"><div style="text-align:center"><div style="font-size:44px;font-weight:800;color:var(--pink2);line-height:1.02">LIL<br>POCAS</div><div class="hand" style="margin-top:10px">seller center</div></div></div><div class="form">'+
+ '<h1 style="text-align:center;margin-bottom:6px">Masuk dulu</h1>'+
+ '<p class="center" style="margin-top:0">Akun yang sama dengan halaman buyer — cuma nambah peran seller.</p>'+
+ '<div style="max-width:320px;width:100%;margin:0 auto">'+
+ '<div class="field"><label class="l">Username</label><input class="f" id="lgUser" placeholder="username kamu" autocomplete="off"></div>'+
+ '<div class="field"><label class="l">Password</label><input class="f" id="lgPass" type="password" placeholder="password" autocomplete="off"></div>'+
+ '<button type="button" class="btn full" id="doLogin">Masuk</button>'+
+ '<button type="button" class="btn ghost sm full" id="doDemoLogin" style="margin-top:10px">Masuk sebagai seller demo</button>'+
+ '<p class="fine" style="text-align:center">Belum punya akun? Daftar di halaman buyer dulu — di sini cuma nambah peran, nggak bikin akun baru.</p>'+
+ '<div class="hand" style="text-align:center">akun demo: rin_enha · demo123</div>'+
+ '<div class="hand" style="text-align:center">titipan sementara khusus kartu official</div>'+
+ '</div></div></div>';
+};
+
+function stat(k,v){return '<div class="stat"><div class="sk">'+k+'</div><div class="sv">'+v+'</div></div>'}
+
+V.dash=function(){
+ if(!SES||!SL)return V.login();
+ var sold=byStatus("sold"),sett=byStatus("settled");
+ var pipe="";ORDER.forEach(function(s){
+  pipe+='<div class="kv"><span><span class="chip '+ST[s].cls+'">'+ST[s].t+'</span></span><b>'+byStatus(s).length+' barang</b></div>';
+ });
+ return '<div class="pagehead"><h1>Halo, '+esc(SES.username)+'</h1><span class="c">peran seller aktif di akun ini</span></div>'+
+ '<div class="statgrid stag" style="margin-bottom:12px">'+
+  stat("Nunggu ACC",byStatus("pending").length)+
+  stat("Siap kirim & otw",byStatus("approved").length+byStatus("in_transit").length)+
+  stat("Aman di gudang",byStatus("stored").length)+
+  stat("Sudah laku",sold.length+sett.length)+
+ '</div>'+
+ '<div class="panel pad" style="margin-bottom:12px"><h2>Pendapatan kamu</h2><div class="bignum">'+rp(earned())+'</div>'+
+  '<div class="kv"><span>Nunggu proses cair</span><b>'+rp(sumOf(sold))+'</b></div>'+
+  '<div class="kv"><span>Sudah cair ke rekening</span><b>'+rp(sumOf(sett))+'</b></div>'+
+  '<p class="fine" style="margin-bottom:0">Total harga kesepakatan semua barang yang laku — tanpa potongan. Fee Rp5.000 per barang ditanggung pembeli.'+
+  (SL.bank?"":' <button type="button" class="btn link" data-go="profil">Atur rekening dulu</button>')+'</p></div>'+
+ '<div class="panel pad" style="margin-bottom:14px"><h2>Titipan per status</h2>'+pipe+
+  '<div class="kv total"><span>Total titipan</span><span>'+SL.items.length+' barang</span></div></div>'+
+ '<div class="rowbtns" style="margin-bottom:14px"><button type="button" class="btn" data-go="ajukan">Gas titipkan kartu</button><button type="button" class="btn ghost" data-go="titipan">Lihat titipanku</button></div>'+
+ '<div class="pink-panel" style="margin-bottom:12px"><h2 style="margin:0 0 6px">Good to know</h2>'+
+  '<div class="ss" style="margin-bottom:6px"><b>Cuma kartu official dulu.</b> Titipan sementara khusus photocard official — unofficial (merch) segera dibuka.</div>'+
+  '<div class="ss" style="margin-bottom:6px"><b>Fee ditanggung pembeli.</b> Barang tampil di katalog sebagai harga kamu + Rp5.000 — kamu tetap terima penuh.</div>'+
+  '<div class="ss" style="margin-bottom:6px"><b>Kamu tetap anonim.</b> Username & rekeningmu nggak pernah tampil ke pembeli; paket dikirim dari gudang LIL POCAS.</div>'+
+  '<div class="ss"><b>Satu akun, dua peran.</b> Pakai akun yang sama buat belanja di halaman buyer.</div></div>'+
+ '<a class="btn wabtn full" href="'+WA+'" target="_blank">'+I.wa+'Tanya Admin soal proses titip</a>'+
+ '<div class="hand" style="text-align:center;margin:16px 0 4px">UI seller LIL POCAS · data demo tersimpan di browser ini</div>';
+};
+
+function catText(p){
+ if(!p)return "Ketik harga kesepakatanmu — di katalog nanti tampil harga itu + fee Rp5.000 yang ditanggung pembeli. Kamu terima penuh.";
+ return "Di katalog tampil: <b>"+rp(p+FEE)+"</b> (harga kamu "+rp(p)+" + fee Rp5.000 pembeli). Kamu tetap terima <b>"+rp(p)+"</b> penuh.";
+}
+
+/* label jenis di field form */
+function jenisLabel(){
+ return apType==="official"
+  ?'<span class="chip ink">Official</span>'
+  :'<span class="chip ink">Unofficial (merch)</span>';
+}
+
+V.ajukan=function(){
+ if(!SES||!SL)return V.login();
+ var mSel=MEMBERS.map(function(m){return "<option>"+m+"</option>"}).join("");
+ var eSel=ERAS.map(function(e2){return "<option>"+e2+"</option>"}).join("");
+ var oSel=ORGS.map(function(o){return "<option>"+o+"</option>"}).join("");
+ var cSel=Object.keys(CL).map(function(k){return '<option value="'+k+'">'+CL[k]+"</option>"}).join("");
+ return '<button type="button" class="back" data-go="dash" aria-label="Kembali">'+I.back+'</button>'+
+ '<div class="pagehead"><h1>Ajukan titipan</h1><span class="c">sekali di-ACC, tinggal kirim ke gudang</span></div>'+
+ '<div class="panel pad" style="max-width:560px;margin:0 auto">'+
+ '<div class="drop'+(apPhoto?" has":"")+'" id="apDrop" data-photo="1">'+I.cam+'<div class="st" style="margin-top:2px">Foto kartu *</div><div class="ss">tap buat pasang (placeholder demo)</div></div>'+
+ '<div class="field"><label class="l">Nama produk *</label><input class="f" id="apName" placeholder="mis. PC Heeseung Weverse POB" autocomplete="off"></div>'+
+ '<div class="field"><label class="l">Jenis barang *</label><div class="f" id="apJenis" data-jenis="1" style="display:flex;align-items:center;gap:8px;cursor:pointer"><span id="apJenisVal" style="display:inline-flex;align-items:center">'+jenisLabel()+'</span><span class="ss" style="margin-left:auto">ubah</span></div></div>'+
+ '<div class="g2"><div class="field"><label class="l">Member</label><select class="f" id="apM">'+mSel+'</select></div>'+
+ '<div class="field"><label class="l">Era</label><select class="f" id="apEra">'+eSel+'</select></div></div>'+
+ '<div class="field"><label class="l">Versi / benefit *</label><input class="f" id="apVer" placeholder="mis. Weverse POB, Fansign, Lucky Draw" autocomplete="off"></div>'+
+ '<div class="g2"><div class="field"><label class="l">Kondisi</label><select class="f" id="apCond">'+cSel+'</select></div>'+
+ '<div class="field"><label class="l">Negara rilis</label><select class="f" id="apOrg">'+oSel+'</select></div></div>'+
+ '<div class="field" style="margin-bottom:8px"><label class="l">Harga yang kamu mau terima (Rp) *</label><input class="f" id="apPrice" type="number" inputmode="numeric" placeholder="mis. 85000" autocomplete="off"></div>'+
+ '<div class="pink-panel" style="padding:12px 16px;margin:0 0 14px"><div class="ss" id="apCat">'+catText(0)+'</div></div>'+
+ '<button type="button" class="btn full" id="doAjuk">Kirim pengajuan</button>'+
+ '<p class="fine" style="text-align:center;margin:10px 0 0">Admin ACC biasanya 1–2 hari. Setelah itu kamu kirim kartunya ke gudang pakai kode paket yang muncul di halaman Titipan.</p></div>';
+};
+
+/* popup pilih jenis: official bisa, unofficial (merch) tampil tapi belum bisa dipilih */
+function openJenis(){
+ var open=UNOFFICIAL_OPEN;
+ openSheet('<h2 style="margin:2px 0 4px">Pilih jenis barang</h2>'+
+ '<div class="ss" style="margin-bottom:6px">'+(open?"Kartu official atau merchandise unofficial.":"Titipan sementara khusus kartu official.")+'</div>'+
+ '<div class="opt'+(apType==="official"?" on":"")+'" data-picktype="official"><span class="box"></span><div style="flex:1"><div class="st">Official</div><div class="ss">Photocard official — album, POB, lucky draw, fansign</div></div></div>'+
+ '<div class="opt'+(open&&apType==="unofficial"?" on":"")+(open?"":" dis")+'"'+(open?' data-picktype="unofficial"':' data-soon="1"')+'><span class="box"></span><div style="flex:1"><div class="st">Unofficial (merch)</div><div class="ss">Fanmade & merchandise</div></div>'+(open?"":'<span class="tag">segera</span>')+'</div>'+
+ '<p class="fine" style="text-align:center;margin:12px 0 0">'+(open?"Pilihan tersimpan di pengajuan ini.":"Unofficial (merch) lagi disiapin — nanti bisa dipilih di sini.")+'</p>');
+}
+function pickJenis(v){
+ apType=v;closeSheet();
+ var el=$("apJenisVal");
+ if(el)el.innerHTML=jenisLabel();
+ toast(v==="official"?"Jenis: Official":"Jenis: Unofficial (merch)");
+}
+
+function tfFn(i){
+ if(TF==="aktif")return ["pending","approved","in_transit","stored"].indexOf(i.status)>=0;
+ if(TF==="laku")return i.status==="sold"||i.status==="settled";
+ return true;
+}
+
+function card(it){
+ var s=ST[it.status],btns="",extra="";
+ if(it.status==="pending"){
+  btns='<button type="button" class="btn ghost sm" data-cancel="'+it.id+'">Tarik pengajuan</button><button type="button" class="btn ghost sm" data-sim="'+it.id+'">Demo: di-ACC admin</button>';
+  extra="diajukan "+it.created;
+ }else if(it.status==="approved"){
+  btns='<button type="button" class="btn sm" data-resi="'+it.id+'">Input resi ke gudang</button>';
+  extra="di-ACC "+(it.approvedAt||"—");
+ }else if(it.status==="in_transit"){
+  btns='<button type="button" class="btn ghost sm" data-resi="'+it.id+'">Ubah resi</button><button type="button" class="btn ghost sm" data-sim="'+it.id+'">Demo: sampai gudang</button>';
+  extra="resi "+esc(it.resi)+" · kirim "+it.shippedAt;
+ }else if(it.status==="stored"){
+  btns='<button type="button" class="btn ghost sm" data-sim="'+it.id+'">Demo: dibeli buyer</button>';
+  extra="tiba & lolos cek "+it.storedAt+" · tayang di katalog";
+ }else if(it.status==="sold"){
+  btns='<button type="button" class="btn sm" data-sim="'+it.id+'">Demo: dana cair</button>';
+  extra="laku "+it.soldAt+" · dana lagi diproses";
+ }else{
+  extra="laku "+it.soldAt+" · cair "+it.settledAt+" via transfer";
+ }
+ var amt=(it.status==="sold"||it.status==="settled")?'<div class="amt">+'+rp(it.price)+'</div>':"";
+ return '<div class="srow"><div class="ith">foto</div><div class="grow">'+
+  '<div class="gname">'+esc(it.member)+" · "+esc(it.era)+'</div>'+
+  '<div class="mname">'+esc(it.name)+'</div>'+
+  '<div class="badges"><span class="tag ghosty">'+CL[it.cond]+'</span><span class="tag ghosty">'+it.org+'</span><span class="tag ghosty">'+(it.type==="official"?"Official":"Unofficial (merch)")+'</span><span class="chip '+s.cls+'">'+s.t+'</span></div>'+
+  '<div class="mono">'+it.code+" · "+extra+'</div>'+
+  '<div class="bar" style="max-width:240px"><i data-w="'+s.w+'"></i></div></div>'+
+  '<div class="rcol"><div class="price">'+rp(it.price)+'</div><div class="mono">katalog '+rp(it.price+FEE)+'</div>'+amt+'<div style="height:2px"></div>'+btns+'</div></div>';
+}
+
+V.titipan=function(){
+ if(!SES||!SL)return V.login();
+ var list=SL.items.filter(tfFn);
+ var emptyTxt=SL.items.length?"Nggak ada yang cocok di filter ini.":"Belum ada yang dititip. Numpung koleksi numpuk?";
+ var cards=list.map(card).join("")||'<div class="panel"><div class="empty">'+emptyTxt+'<div style="height:12px"></div><button type="button" class="btn" data-go="ajukan">Gas titipkan kartu</button></div></div>';
+ return '<div class="pagehead"><h1>Titipanku</h1><span class="c">'+list.length+' dari '+SL.items.length+' barang</span></div>'+
+ '<div class="seg" style="max-width:340px;margin-bottom:10px">'+
+  '<button type="button" class="'+(TF==="all"?"on":"")+'" data-tf="all">Semua</button>'+
+  '<button type="button" class="'+(TF==="aktif"?"on":"")+'" data-tf="aktif">Aktif</button>'+
+  '<button type="button" class="'+(TF==="laku"?"on":"")+'" data-tf="laku">Laku</button></div>'+
+ '<div class="mono" style="margin:0 2px 12px">alur: nunggu ACC → di-ACC → otw gudang → cek gudang → tayang → laku → dana cair</div>'+
+ cards+
+ '<div class="hand" style="text-align:center;margin:10px 0 4px">tombol "Demo:" nyimulasikan aksi admin / gudang / buyer — buat presentasi, dihapus pas production</div>';
+};
+
+V.uang=function(){
+ if(!SES||!SL)return V.login();
+ var sold=byStatus("sold"),sett=byStatus("settled");
+ var rows=sold.concat(sett).map(function(it){
+  return '<div class="srow"><div class="ith">foto</div><div class="grow">'+
+  '<div class="gname">'+esc(it.member)+" · "+esc(it.era)+'</div><div class="mname">'+esc(it.name)+'</div>'+
+  '<div class="badges"><span class="chip '+(it.status==="settled"?"ok":"ink")+'">'+(it.status==="settled"?"Dana cair":"Nunggu cair")+'</span></div>'+
+  '<div class="mono">'+it.code+" · laku "+it.soldAt+(it.status==="settled"?" · cair "+it.settledAt:"")+'</div></div>'+
+  '<div class="rcol"><div class="amt">+'+rp(it.price)+'</div><div class="mono">kesepakatan penuh</div></div></div>';
+ }).join("")||'<div class="panel"><div class="empty">Belum ada yang laku. Sabar ya — yang di gudang lagi tayang.</div></div>';
+ var rek=SL.bank?
+  ('<div class="kv"><span>Bank / e-wallet</span><b>'+esc(SL.bank)+'</b></div>'+
+   '<div class="kv"><span>No. rekening</span><b class="mono" style="font-size:12px">'+esc(SL.bank_no)+'</b></div>'+
+   '<div class="kv"><span>Akun</span><b>@'+esc(SES.username)+'</b></div>'):
+  '<p class="fine" style="margin:0">Rekening belum diatur. <button type="button" class="btn link" data-go="profil">Atur sekarang</button> biar dana bisa dicairkan.</p>';
+ return '<div class="pagehead"><h1>Uang saya</h1><span class="c">hasil titipan yang udah laku</span></div>'+
+ '<div class="panel pad" style="margin-bottom:12px"><h2>Total pendapatan</h2><div class="bignum">'+rp(earned())+'</div>'+
+  '<div class="kv"><span>Nunggu proses cair</span><b>'+rp(sumOf(sold))+'</b></div>'+
+  '<div class="kv"><span>Sudah cair</span><b>'+rp(sumOf(sett))+'</b></div>'+
+  '<p class="fine" style="margin-bottom:0">Nominal = harga kesepakatanmu penuh, tanpa potongan. Fee Rp5.000 per barang ditanggung pembeli.</p></div>'+
+ '<div class="panel pad" style="margin-bottom:12px"><h2>Rekening pencairan</h2>'+rek+'</div>'+
+ '<div class="pink-panel" style="margin-bottom:14px"><h2 style="margin:0 0 8px">Kapan dananya cair?</h2><div class="steps">'+
+  '<div class="step"><span class="sdot on"></span><div><div class="st">Barang laku</div><div class="ss">Pembeli bayar, barang dikirim dari gudang.</div></div></div>'+
+  '<div class="step"><span class="sdot on"></span><div><div class="st">Dana diproses</div><div class="ss">Maks 2 hari kerja setelah laku.</div></div></div>'+
+  '<div class="step"><span class="sdot"></span><div><div class="st">Transfer ke rekening</div><div class="ss">Dicairkan via transfer ke rekening terdaftar, penuh sesuai kesepakatan.</div></div></div></div></div>'+
+ '<h2>Rincian per barang</h2>'+rows+
+ '<p class="fine" style="margin:12px 2px">Semua pencairan dikirim via transfer ke rekening terdaftar, maks 2 hari kerja setelah barang laku.</p>'+
+ '<a class="btn wabtn full" href="'+WA+'" target="_blank">'+I.wa+'Tanya Admin soal pencairan</a>';
+};
+
+V.profil=function(){
+ if(!SES||!SL)return V.login();
+ var bSel='<option value="">Pilih dulu</option>'+BANKS.map(function(b){return '<option'+(SL.bank===b?' selected="selected"':"")+'>'+b+'</option>'}).join("");
+ return '<div class="pagehead"><h1>Profil</h1><span class="c">identitas akun & rekening pencairan</span></div>'+
+ '<div class="panel pad" style="margin-bottom:12px;display:flex;align-items:center;gap:13px"><div class="coin">'+esc(SES.username.charAt(0).toUpperCase())+'</div>'+
+ '<div class="grow"><div class="st">@'+esc(SES.username)+'</div><div class="ss">'+(SES.full_name?esc(SES.full_name)+" · ":"")+SL.items.length+' titipan</div></div><span class="verbadge">peran: buyer + seller</span></div>'+
+ '<div class="panel pad" style="margin-bottom:12px"><h2>Rekening pencairan</h2>'+
+ '<div class="g2"><div class="field"><label class="l">Bank / e-wallet</label><select class="f" id="prBank">'+bSel+'</select></div>'+
+ '<div class="field"><label class="l">No. rekening</label><input class="f" id="prNo" inputmode="numeric" value="'+esc(SL.bank_no)+'" placeholder="mis. 1234567890" autocomplete="off"></div></div>'+
+ '<button type="button" class="btn full" id="doSaveRek">Simpan rekening</button>'+
+ '<p class="fine" style="margin:10px 0 0;text-align:center">Cuma dipakai buat transfer hasil titipan — nggak pernah tampil ke siapa pun.</p></div>'+
+ '<div class="pink-panel" style="margin-bottom:14px"><h2 style="margin:0 0 6px">Good to know</h2>'+
+ '<div class="ss" style="margin-bottom:6px"><b>Satu akun, dua peran.</b> Ini akun yang sama dengan yang kamu pakai belanja di halaman buyer — seller cuma peran tambahan.</div>'+
+ '<div class="ss" style="margin-bottom:6px"><b>Anonim ke pembeli.</b> Username, bank, dan rekeningmu cuma dipakai internal — di katalog barangmu tayang sebagai konsinyasi LIL POCAS.</div>'+
+ '<div class="ss"><b>Pencairan otomatis ke sini.</b> Dana titipan yang laku ditransfer ke rekening terdaftar, penuh sesuai harga kesepakatan.</div></div>'+
+ '<div class="rowbtns"><button type="button" class="btn ghost" data-logout="1">Keluar dari akun</button><a class="btn wabtn" href="'+WA+'" target="_blank">'+I.wa+'Tanya Admin</a></div>'+
+ '<p class="fine" style="text-align:center">Keluar di sini juga mengakhiri sesi di halaman buyer — akunnya emang satu.</p>'+
+ '<div class="hand" style="text-align:center;margin-top:6px">data identitas & rekening tersimpan di browser ini</div>';
+};
+
+/* ===== SHEET: INPUT RESI INBOUND ===== */
+function openResi(id){
+ var it=cFind(id);if(!it)return;
+ openSheet('<h2 style="margin:2px 0 4px">Kirim ke gudang</h2>'+
+ '<div class="ss" style="margin-bottom:10px">'+esc(it.name)+' — '+esc(it.member)+' · '+esc(it.era)+'</div>'+
+ '<div class="panel pad" style="box-shadow:none;background:var(--bg2);margin-bottom:12px">'+
+ '<div class="kv"><span>Kode paket</span><b class="mono" style="font-size:12px">'+it.code+'</b></div>'+
+ '<div style="margin:8px auto;max-width:220px"><svg id="rsBar"></svg></div>'+
+ '<div class="kv"><span>Tujuan</span><b>Gudang LIL POCAS</b></div>'+
+ '<div class="kv"><span>Alamat</span><b>Jl. Kenanga No. 21, Medan 20155</b></div>'+
+ '<div class="kv"><span>Cantumkan juga</span><b>@'+esc(SES.username)+'</b></div></div>'+
+ '<div class="field"><label class="l">No. resi pengiriman *</label><input class="f" id="rsInput" placeholder="mis. JX0031192445" value="'+esc(it.resi||"")+'" autocomplete="off"></div>'+
+ '<p class="fine">Sleeve + toploader dulu sebelum dibungkus. Tulis kode paket di kertas, masukin ke paket bareng kartunya.</p>'+
+ '<button type="button" class="btn full" id="doResi" data-id="'+it.id+'">'+(it.resi?"Perbarui resi":"Catat resi — barang otw")+'</button>');
+ try{if(window.JsBarcode)JsBarcode("#rsBar",it.code,{height:40,width:1.6,fontSize:0,margin:0,lineColor:"#4A4A4A",background:"#FFFFFF"})}catch(e){}
+ setTimeout(function(){var el=$("rsInput");if(el)el.focus()},80);
+}
+
+/* ===== AKSI ===== */
+function loginAs(f){
+ SES={username:f.username,full_name:f.full_name||"",city:f.city||""};
+ sesSet(SES);
+ slLoad();
+ toast("Masuk sebagai "+f.username+" — peran seller aktif");
+ go("dash");
+}
+function doLogin(){
+ var u=($("lgUser").value||"").trim(),p=$("lgPass").value;
+ if(!u){$("lgUser").classList.add("err");toast("Isi username dulu");return}
+ $("lgUser").classList.remove("err");
+ var f=findUser(u);
+ if(!f){toast("Username belum terdaftar — daftar dulu di halaman buyer");return}
+ if(f.pass!==p){$("lgPass").classList.add("err");toast("Password salah");return}
+ $("lgPass").classList.remove("err");
+ loginAs(f);
+}
+function doDemoLogin(){
+ var f=findUser("rin_enha");
+ if(!f){
+  var ul=loadUsers();
+  f={username:"rin_enha",email:"rin@demo.id",pass:"demo123",full_name:"Rin Demo",city:"Medan"};
+  ul.push(f);lsSet("pc_users",JSON.stringify(ul));
+ }
+ loginAs(f);
+}
+function doLogout(){
+ sesSet(null);SES=null;SL=null;TF="all";apPhoto=false;apType="official";
+ cur="login";render();window.scrollTo(0,0);
+ toast("Sampai jumpa");
+}
+function doAjuk(){
+ var name=$("apName").value.trim(),ver=$("apVer").value.trim(),price=parseInt($("apPrice").value,10)||0,bad=false;
+ [["apName",name],["apVer",ver]].forEach(function(p){var el=$(p[0]);if(!p[1]){el.classList.add("err");bad=true}else el.classList.remove("err")});
+ if(!(price>0)){$("apPrice").classList.add("err");bad=true}else $("apPrice").classList.remove("err");
+ if(!apPhoto){$("apDrop").classList.add("err");bad=true}else $("apDrop").classList.remove("err");
+ if(bad){toast("Masih ada yang belum diisi");return}
+ SL.seq=(SL.seq||0)+1;
+ SL.items.unshift({id:SL.seq,code:"KSN-"+rnd5(),name:name,member:$("apM").value,era:$("apEra").value,ver:ver,cond:$("apCond").value,org:$("apOrg").value,
+  type:(UNOFFICIAL_OPEN?apType:"official"),price:price,status:"pending",photo:true,created:today(),approvedAt:"",resi:"",shippedAt:"",storedAt:"",soldAt:"",settledAt:""});
+ slSave();
+ apPhoto=false;apType="official";
+ toast("Pengajuan terkirim — nunggu ACC admin ya");
+ go("titipan");
+}
+function doResi(id){
+ var it=cFind(id);if(!it)return;
+ var r=($("rsInput").value||"").trim();
+ if(r.length<5){$("rsInput").classList.add("err");toast("Resi kayaknya belum lengkap");return}
+ var first=!it.resi;
+ it.resi=r;
+ if(it.status==="approved"){it.status="in_transit";it.shippedAt=today()}
+ slSave();closeSheet();
+ toast(first?"Resi tercatat — barang otw ke gudang":"Resi diperbarui");
+ softRender();
+}
+function doCancel(id){
+ SL.items=SL.items.filter(function(i){return i.id!==id});
+ slSave();toast("Pengajuan ditarik");softRender();
+}
+function simNext(id){
+ var it=cFind(id);if(!it)return;
+ if(it.status==="pending"){it.status="approved";it.approvedAt=today();toast("Di-ACC admin — siap kirim ke gudang")}
+ else if(it.status==="in_transit"){it.status="stored";it.storedAt=today();toast("Gudang nerima & lolos cek — kartu tayang di katalog")}
+ else if(it.status==="stored"){it.status="sold";it.soldAt=today();toast("Ada yang beli! Dananya lagi diproses buat dicairkan")}
+ else if(it.status==="sold"){it.status="settled";it.settledAt=today();toast("Transfer terkirim ke rekening terdaftar")}
+ slSave();softRender();
+}
+function doSaveRek(){
+ var b=$("prBank").value,no=($("prNo").value||"").trim();
+ if((b&&!no)||(!b&&no)){toast("Bank & no. rekening diisi barengan ya");return}
+ SL.bank=b;SL.bank_no=no;slSave();
+ toast(b?"Rekening tersimpan":"Rekening dikosongkan");softRender();
+}
+
+/* ===== EVENT WIRING ===== */
+document.addEventListener("click",function(e){
+ var t=e.target,a;
+ while(t&&t!==document.documentElement){
+  if(t.nodeType===1){
+   if((a=t.getAttribute("data-go"))){go(a);return}
+   if(t.hasAttribute("data-logout")){doLogout();return}
+   if(t.hasAttribute("data-photo")){
+    apPhoto=!apPhoto;var d=$("apDrop");
+    if(d){d.classList.toggle("has",apPhoto);d.classList.remove("err")}
+    toast(apPhoto?"Foto kepasang (placeholder)":"Foto dilepas");return}
+   if(t.hasAttribute("data-jenis")){openJenis();return}
+   if((a=t.getAttribute("data-picktype"))){pickJenis(a);return}
+   if(t.hasAttribute("data-soon")){toast("Unofficial (merch) segera dibuka — sabar ya");return}
+   if((a=t.getAttribute("data-tf"))){TF=a;softRender();return}
+   if((a=t.getAttribute("data-resi"))){openResi(parseInt(a,10));return}
+   if((a=t.getAttribute("data-sim"))){simNext(parseInt(a,10));return}
+   if((a=t.getAttribute("data-cancel"))){doCancel(parseInt(a,10));return}
+   if(t.id==="doLogin"){doLogin();return}
+   if(t.id==="doDemoLogin"){doDemoLogin();return}
+   if(t.id==="doAjuk"){doAjuk();return}
+   if(t.id==="doResi"){doResi(parseInt(t.getAttribute("data-id"),10));return}
+   if(t.id==="doSaveRek"){doSaveRek();return}
+  }
+  t=t.parentNode;
+ }
+});
+ $("sheet").addEventListener("click",function(e){if(e.target===this)closeSheet()});
+document.addEventListener("input",function(e){
+ if(e.target&&e.target.id==="apPrice"){
+  var p=parseInt(e.target.value,10)||0,el=$("apCat");
+  if(el)el.innerHTML=catText(p);
+ }
+});
+
+/* ===== BOOT ===== */
+app=$("app");hdr=$("hdr");tabbar=$("tabbar");
+loadUsers();
+sesLoad();
+if(SES){slLoad();cur="dash"}
+render();
