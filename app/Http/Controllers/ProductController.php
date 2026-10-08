@@ -1,0 +1,141 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Product;
+use Illuminate\Http\Request;
+
+class ProductController extends Controller
+{
+    public function index(Request $request)
+    {
+        $query = Product::query()
+            ->where('is_active', true);
+
+        if ($request->filled('type')) {
+            $query->where('type', $request->type);
+        }
+
+        if ($request->filled('origin_country')) {
+            $query->where('origin_country', $request->origin_country);
+        }
+
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->category_id);
+        }
+
+        if ($request->filled('member_id')) {
+            $query->where('member_id', $request->member_id);
+        }
+
+        $products = $query->get();
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $products
+        ]);
+    }
+
+        public function show($id)
+    {
+        $product = Product::where('is_active', true)
+            ->find($id);
+
+        if (!$product) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Produk tidak ditemukan.'
+            ], 404);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $product
+        ]);
+    }
+
+        public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'product_code' => 'required|string|max:50|unique:products,product_code',
+            'product_name' => 'required|string|max:150',
+            'member_id' => 'nullable|integer',
+            'era_id' => 'nullable|integer',
+            'category_id' => 'nullable|integer',
+            'supplier_id' => 'nullable|integer',
+            'type' => 'required|string',
+            'origin_country' => 'required|string',
+            'condition_grade' => 'required|string',
+            'price' => 'required|numeric|min:0',
+            'stock' => 'required|integer|min:0',
+            'description' => 'nullable|string',
+            'image_url' => 'nullable|string',
+            'is_active' => 'boolean',
+        ]);
+
+        $product = Product::create($validated);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Produk berhasil ditambahkan.',
+            'data' => $product
+        ], 201);
+    }
+
+        public function destroy($id)
+    {
+        $product = Product::find($id);
+
+        if (!$product) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Produk tidak ditemukan.'
+            ], 404);
+        }
+
+        $product->delete();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Produk berhasil dihapus.'
+        ]);
+    }
+
+        public function update(Request $request, $id)
+    {
+        $product = Product::find($id);
+
+        if (!$product) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Produk tidak ditemukan.'
+            ], 404);
+        }
+
+        $validated = $request->validate([
+            'product_code' => 'sometimes|string|max:50|unique:products,product_code,' . $id . ',product_id',
+            'product_name' => 'sometimes|string|max:150',
+            'member_id' => 'nullable|integer',
+            'era_id' => 'nullable|integer',
+            'category_id' => 'nullable|integer',
+            'supplier_id' => 'nullable|integer',
+            'type' => 'sometimes|string',
+            'origin_country' => 'sometimes|string',
+            'condition_grade' => 'sometimes|string',
+            'price' => 'sometimes|numeric|min:0',
+            'stock' => 'sometimes|integer|min:0',
+            'description' => 'nullable|string',
+            'image_url' => 'nullable|string',
+            'is_active' => 'boolean',
+        ]);
+
+        $product->update($validated);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Produk berhasil diperbarui.',
+            'data' => $product
+        ]);
+    }
+
+}

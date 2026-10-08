@@ -464,42 +464,135 @@ function openSoonSheet(){
  );
 }
 function bindAuth(){
- var doReg=$("doSignup");
- if(doReg)doReg.onclick=function(){
-  try{
-   var user=($("suUser").value||"").trim().toLowerCase(),email=($("suEmail").value||"").trim().toLowerCase(),
-       pass=$("suPass").value||"",pass2=$("suPass2").value||"",name=($("suName").value||"").trim(),city=($("suCity").value||"").trim();
-   $("suUserErr").style.display="none";$("suEmailErr").style.display="none";
-   $("suUser").classList.remove("err");$("suEmail").classList.remove("err");
-   if(!user||!/^[a-z0-9_]{3,20}$/.test(user)){toast("Username: 3-20 huruf/angka/underscore");$("suUser").classList.add("err");return}
-   if(!/^\S+@\S+\.\S+$/.test(email)){toast("Format email salah");$("suEmail").classList.add("err");return}
-   if(pass.length<6){toast("Password minimal 6 karakter");return}
-   if(pass!==pass2){toast("Password nggak sama");return}
-   var users=loadUsers();
-   for(var i=0;i<users.length;i++){
-    if(users[i].username===user){$("suUserErr").style.display="block";return}
-    if(users[i].email===email){$("suEmailErr").style.display="block";return}
-   }
-   var nu={username:user,email:email,pass:pass,full_name:name,city:city};
-   users.push(nu);saveUsers(users);
-   setSession(nu);applySession();loadUserData();
-   toast("Akun dibuat! Selamat datang, "+USER);
-   go("browse");
-  }catch(err){toast("Error: "+err.message)}
- };
+ var doReg = $("doSignup");
+
+if (doReg) doReg.onclick = async function () {
+    try {
+        var user = ($("suUser").value || "").trim().toLowerCase();
+        var email = ($("suEmail").value || "").trim().toLowerCase();
+        var pass = $("suPass").value || "";
+        var pass2 = $("suPass2").value || "";
+        var name = ($("suName").value || "").trim();
+        var city = ($("suCity").value || "").trim();
+
+        $("suUserErr").style.display = "none";
+        $("suEmailErr").style.display = "none";
+        $("suUser").classList.remove("err");
+        $("suEmail").classList.remove("err");
+
+        if (!user || !/^[a-z0-9_]{3,20}$/.test(user)) {
+            toast("Username: 3-20 huruf/angka/underscore");
+            $("suUser").classList.add("err");
+            return;
+        }
+        if (!/^\S+@\S+\.\S+$/.test(email)) {
+            toast("Format email salah");
+            $("suEmail").classList.add("err");
+            return;
+        }
+        if (pass.length < 6) {
+            toast("Password minimal 6 karakter");
+            return;
+        }
+        if (pass !== pass2) {
+            toast("Password nggak sama");
+            return;
+        }
+        var response = await fetch("/api/register", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            },
+            body: JSON.stringify({
+                username: user,
+                email: email,
+                password: pass,
+                full_name: name,
+                city: city
+            })
+        });
+        var result = await response.json();
+        if (!response.ok) {
+            if (result.errors) {
+                if (result.errors.username) {
+                    $("suUserErr").style.display = "block";
+                    $("suUser").classList.add("err");
+                }
+
+                if (result.errors.email) {
+                    $("suEmailErr").style.display = "block";
+                    $("suEmail").classList.add("err");
+                }
+            }
+            toast(result.message || "Registrasi gagal");
+            return;
+        }
+        toast("Selamat datang, " + result.data.username + "!");
+        go("login");
+    } catch (err) {
+        toast("Error: " + err.message);
+    }
+};
  var doLog=$("doLogin");
- if(doLog)doLog.onclick=function(){
-  try{
-   var u=($("liUser").value||"").trim().toLowerCase(),p=$("liPass").value||"";
-   var users=loadUsers(),found=null;
-   for(var i=0;i<users.length;i++){if((users[i].username===u||users[i].email===u)&&users[i].pass===p){found=users[i];break}}
-   if(!found){$("liErr").style.display="block";$("liUser").classList.add("err");$("liPass").classList.add("err");return}
-   $("liErr").style.display="none";
-   setSession(found);applySession();loadUserData();
-   toast("Selamat datang lagi, "+USER+"!");
-   go("browse");
-  }catch(err){toast("Error: "+err.message)}
- };
+ var doLog = $("doLogin");
+if (doLog) doLog.onclick = async function () {
+  try {
+    var u = ($("liUser").value || "").trim().toLowerCase();
+    var p = $("liPass").value || "";
+
+    $("liErr").style.display = "none";
+    $("liUser").classList.remove("err");
+    $("liPass").classList.remove("err");
+
+    if (!u || !p) {
+      $("liErr").style.display = "block";
+      return;
+    }
+
+    var response = await fetch("/api/login", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      body: JSON.stringify({
+        login: u,
+        password: p
+      })
+    });
+
+    var result = await response.json();
+
+    if (!response.ok) {
+      $("liErr").style.display = "block";
+      $("liUser").classList.add("err");
+      $("liPass").classList.add("err");
+      return;
+    }
+
+    $("liErr").style.display = "none";
+
+    var user = {
+      user_id: result.data.user_id,
+      username: result.data.username,
+      email: result.data.email,
+      full_name: result.data.full_name,
+      city: result.data.city,
+      role_id: result.data.role_id
+    };
+
+    setSession(user);
+    applySession();
+    loadUserData();
+
+    toast("Selamat datang lagi, " + USER + "!");
+    go("browse");
+
+  } catch (err) {
+    toast("Error: " + err.message);
+  }
+};
  var demo=$("demoLogin");
  if(demo)demo.onclick=function(){
   var users=loadUsers(),acc=null;
