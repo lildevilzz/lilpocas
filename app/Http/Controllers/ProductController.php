@@ -7,25 +7,45 @@ use Illuminate\Http\Request;
 
 class ProductController extends Controller
 {
+    
     public function index(Request $request)
     {
         $query = Product::query()
             ->where('is_active', true);
 
+        if ($request->filled('q')) {
+            $keyword = trim($request->query('q'));
+
+            $query->where(function ($q) use ($keyword) {
+                $q->where('product_code', 'ILIKE', "%{$keyword}%")
+                ->orWhere('product_name', 'ILIKE', "%{$keyword}%")
+                ->orWhere('description', 'ILIKE', "%{$keyword}%");
+            });
+        }
+
         if ($request->filled('type')) {
-            $query->where('type', $request->type);
+            $query->where('type', $request->query('type'));
         }
 
         if ($request->filled('origin_country')) {
-            $query->where('origin_country', $request->origin_country);
+            $query->where(
+                'origin_country',
+                $request->query('origin_country')
+            );
         }
 
         if ($request->filled('category_id')) {
-            $query->where('category_id', $request->category_id);
+            $query->where(
+                'category_id',
+                $request->query('category_id')
+            );
         }
 
         if ($request->filled('member_id')) {
-            $query->where('member_id', $request->member_id);
+            $query->where(
+                'member_id',
+                $request->query('member_id')
+            );
         }
 
         $products = $query->get();
@@ -35,6 +55,7 @@ class ProductController extends Controller
             'data' => $products
         ]);
     }
+
 
         public function show($id)
     {
