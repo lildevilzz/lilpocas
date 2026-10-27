@@ -14,6 +14,27 @@
 <body>
 
 <div id="hdr"></div>
+
+<button type="button" class="btn ghost sm" id="sellerBtn" data-sellerbtn
+   style="display:none;">Seller</button>
+
+<script>
+(function(){
+  var btn = document.getElementById('sellerBtn');
+  function sync(){
+    var icons = document.querySelector('#hdr .icons');
+    var loggedIn = false;
+    try { loggedIn = !!JSON.parse(localStorage.getItem('pc_session') || 'null'); } catch(e) {}
+    // tombol Seller cuma buat yang sudah login (satu akun, dua peran)
+    if(!icons || !loggedIn){ btn.style.display = 'none'; return; }
+    if(btn.parentNode !== icons) icons.insertBefore(btn, icons.firstChild);
+    btn.style.display = 'inline-block';
+  }
+  new MutationObserver(sync).observe(document.body, {childList:true, subtree:true});
+  sync();
+})();
+</script>
+
 <div id="app"></div>
 <nav class="tabbar" id="tabbar"></nav>
 <div class="toast" id="toast"></div>

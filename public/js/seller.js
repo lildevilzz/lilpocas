@@ -2,6 +2,7 @@
 var $=function(id){return document.getElementById(id)};
 var WA="https://wa.me/6285101404626";
 
+
 var MEM={};
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return (k in MEM)?MEM[k]:null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){MEM[k]=v}}
@@ -73,6 +74,23 @@ function findUser(un){
 function sesLoad(){try{SES=JSON.parse(lsGet("pc_session")||"null")}catch(e){SES=null}}
 function sesSet(v){v?lsSet("pc_session",JSON.stringify(v)):lsDel("pc_session")}
 
+/* ===== GATE: tanpa login terpisah =====
+   Masuk ke /seller cuma lewat tombol di halaman buyer, dan cuma kalau sesi buyer ada
+   + pengajuan seller sudah di-ACC admin ("pc_sellerapp_<username>" status = approved).
+   Selain itu langsung dilempar balik ke halaman buyer. (Production: cek di server/middleware.) */
+function sellerApproved(){
+ if(!SES)return false;
+ /* akun demo selalu seller (samain sama app.js) */
+ if(String(SES.username).toLowerCase()==="rin_enha"){lsSet("pc_sellerapp_"+SES.username,JSON.stringify({status:"approved",shopee:"https://shopee.co.id/rin_demo_shop",ig:"@rin_enha",tt:"",note:"Akun demo",at:Date.now(),decidedAt:Date.now()}));return true}
+ try{var x=JSON.parse(lsGet("pc_sellerapp_"+SES.username)||"null");return !!x&&x.status==="approved"}catch(e){return false}
+}
+function kickToBuyer(msg){lsSet("pc_flash",msg);window.location.replace("/")}
+function gate(){
+ if(!SES){kickToBuyer("Log in dulu ya, baru bisa buka Seller");return false}
+ if(!sellerApproved()){kickToBuyer("Akun kamu belum di-ACC jadi seller — ajukan dulu dari menu Akun");return false}
+ return true;
+}
+
 var SES=null,SL=null;
 function dataKey(u){return "pc_seller_"+u}
 function slLoad(){
@@ -115,13 +133,16 @@ var app,hdr,tabbar,cur="login",TF="all",apType="official",apPhoto=false,_sy=0;
 var TABS=[["dash","Beranda",I.store],["titipan","Titipan",I.box],["ajukan","Titipkan",I.plus],["uang","Uang",I.wallet],["profil","Profil",I.user]];
 
 function render(){
- if(!SES&&cur!=="login")cur="login";
- if(SES&&cur==="login")cur="dash";
+ if(!gate())return;
+ if(cur==="login")cur="dash";
  header();
  app.innerHTML='<main class="page-in" style="max-width:1104px;margin:0 auto;padding:22px clamp(18px,4.5vw,48px) 50px">'+V[cur]()+"</main>";
  animateBars();
 }
-function go(v){cur=v;render();window.scrollTo(0,0)}
+/* "Add barang (+)": dari tab, tombol dashboard, atau empty state -> popup jenis dulu (Official / Unofficial coming soon) */
+function go(v){
+ if(v==="ajukan"&&cur!=="ajukan"){openJenis(true);return}
+ cur=v;render();window.scrollTo(0,0)}
 function softRender(){_sy=window.scrollY||document.documentElement.scrollTop;render();window.scrollTo(0,_sy)}
 
 function header(){
@@ -161,7 +182,7 @@ V.dash=function(){
  var pipe="";ORDER.forEach(function(s){
   pipe+='<div class="kv"><span><span class="chip '+ST[s].cls+'">'+ST[s].t+'</span></span><b>'+byStatus(s).length+' barang</b></div>';
  });
- return '<div class="pagehead"><h1>Halo, '+esc(SES.username)+'</h1><span class="c">peran seller aktif di akun ini</span></div>'+
+ return '<div class="pagehead"><h1>Halo, '+esc(SES.username)+'</h1><span class="c"></span></div>'+
  '<div class="statgrid stag" style="margin-bottom:12px">'+
   stat("Nunggu ACC",byStatus("pending").length)+
   stat("Siap kirim & otw",byStatus("approved").length+byStatus("in_transit").length)+
@@ -182,7 +203,7 @@ V.dash=function(){
   '<div class="ss" style="margin-bottom:6px"><b>Kamu tetap anonim.</b> Username & rekeningmu nggak pernah tampil ke pembeli; paket dikirim dari gudang LIL POCAS.</div>'+
   '<div class="ss"><b>Satu akun, dua peran.</b> Pakai akun yang sama buat belanja di halaman buyer.</div></div>'+
  '<a class="btn wabtn full" href="'+WA+'" target="_blank">'+I.wa+'Tanya Admin soal proses titip</a>'+
- '<div class="hand" style="text-align:center;margin:16px 0 4px">UI seller LIL POCAS · data demo tersimpan di browser ini</div>';
+ '<div class="hand" style="text-align:center;margin:16px 0 4px"></div>';
 };
 
 function catText(p){
@@ -221,13 +242,14 @@ V.ajukan=function(){
 };
 
 /* popup pilih jenis: official bisa, unofficial (merch) tampil tapi belum bisa dipilih */
-function openJenis(){
+function openJenis(start){
  var open=UNOFFICIAL_OPEN;
+ var pk=start?"data-startadd":"data-picktype";
  openSheet('<h2 style="margin:2px 0 4px">Pilih jenis barang</h2>'+
  '<div class="ss" style="margin-bottom:6px">'+(open?"Kartu official atau merchandise unofficial.":"Titipan sementara khusus kartu official.")+'</div>'+
- '<div class="opt'+(apType==="official"?" on":"")+'" data-picktype="official"><span class="box"></span><div style="flex:1"><div class="st">Official</div><div class="ss">Photocard official — album, POB, lucky draw, fansign</div></div></div>'+
- '<div class="opt'+(open&&apType==="unofficial"?" on":"")+(open?"":" dis")+'"'+(open?' data-picktype="unofficial"':' data-soon="1"')+'><span class="box"></span><div style="flex:1"><div class="st">Unofficial (merch)</div><div class="ss">Fanmade & merchandise</div></div>'+(open?"":'<span class="tag">segera</span>')+'</div>'+
- '<p class="fine" style="text-align:center;margin:12px 0 0">'+(open?"Pilihan tersimpan di pengajuan ini.":"Unofficial (merch) lagi disiapin — nanti bisa dipilih di sini.")+'</p>');
+ '<div class="opt'+(apType==="official"?" on":"")+'"'+pk+'="official"><span class="box"></span><div style="flex:1"><div class="st">Official</div><div class="ss">Photocard official — album, POB, lucky draw, fansign</div></div></div>'+
+ '<div class="opt'+(open&&apType==="unofficial"?" on":"")+(open?"":" dis")+'"'+(open?' '+pk+'="unofficial"':' data-soon="1"')+'><span class="box"></span><div style="flex:1"><div class="st">Unofficial (merch)</div><div class="ss">Fanmade & merchandise</div></div>'+(open?"":'<span class="tag ghosty">Coming soon</span>')+'</div>'+
+ '<p class="fine" style="text-align:center;margin:12px 0 0">'+(open?"Pilihan tersimpan di pengajuan ini.":"Unofficial (merch) coming soon — nanti bisa dipilih di sini.")+'</p>');
 }
 function pickJenis(v){
  apType=v;closeSheet();
@@ -282,7 +304,7 @@ V.titipan=function(){
   '<button type="button" class="'+(TF==="all"?"on":"")+'" data-tf="all">Semua</button>'+
   '<button type="button" class="'+(TF==="aktif"?"on":"")+'" data-tf="aktif">Aktif</button>'+
   '<button type="button" class="'+(TF==="laku"?"on":"")+'" data-tf="laku">Laku</button></div>'+
- '<div class="mono" style="margin:0 2px 12px">alur: nunggu ACC → di-ACC → otw gudang → cek gudang → tayang → laku → dana cair</div>'+
+
  cards+
  '<div class="hand" style="text-align:center;margin:10px 0 4px">tombol "Demo:" nyimulasikan aksi admin / gudang / buyer — buat presentasi, dihapus pas production</div>';
 };
@@ -320,7 +342,7 @@ V.uang=function(){
 V.profil=function(){
  if(!SES||!SL)return V.login();
  var bSel='<option value="">Pilih dulu</option>'+BANKS.map(function(b){return '<option'+(SL.bank===b?' selected="selected"':"")+'>'+b+'</option>'}).join("");
- return '<div class="pagehead"><h1>Profil</h1><span class="c">identitas akun & rekening pencairan</span></div>'+
+ return '<div class="pagehead"><h1>Profil</h1><span class="c"></span></div>'+
  '<div class="panel pad" style="margin-bottom:12px;display:flex;align-items:center;gap:13px"><div class="coin">'+esc(SES.username.charAt(0).toUpperCase())+'</div>'+
  '<div class="grow"><div class="st">@'+esc(SES.username)+'</div><div class="ss">'+(SES.full_name?esc(SES.full_name)+" · ":"")+SL.items.length+' titipan</div></div><span class="verbadge">peran: buyer + seller</span></div>'+
  '<div class="panel pad" style="margin-bottom:12px"><h2>Rekening pencairan</h2>'+
@@ -350,7 +372,7 @@ function openResi(id){
  '<div class="kv"><span>Cantumkan juga</span><b>@'+esc(SES.username)+'</b></div></div>'+
  '<div class="field"><label class="l">No. resi pengiriman *</label><input class="f" id="rsInput" placeholder="mis. JX0031192445" value="'+esc(it.resi||"")+'" autocomplete="off"></div>'+
  '<p class="fine">Sleeve + toploader dulu sebelum dibungkus. Tulis kode paket di kertas, masukin ke paket bareng kartunya.</p>'+
- '<button type="button" class="btn full" id="doResi" data-id="'+it.id+'">'+(it.resi?"Perbarui resi":"Catat resi — barang otw")+'</button>');
+ '<button type="button" class="btn full" id="doResi" data-id="'+it.id+'">'+(it.resi?"Perbarui resi":"Catat resi")+'</button>');
  try{if(window.JsBarcode)JsBarcode("#rsBar",it.code,{height:40,width:1.6,fontSize:0,margin:0,lineColor:"#4A4A4A",background:"#FFFFFF"})}catch(e){}
  setTimeout(function(){var el=$("rsInput");if(el)el.focus()},80);
 }
@@ -384,8 +406,7 @@ function doDemoLogin(){
 }
 function doLogout(){
  sesSet(null);SES=null;SL=null;TF="all";apPhoto=false;apType="official";
- cur="login";render();window.scrollTo(0,0);
- toast("Sampai jumpa");
+ kickToBuyer("Udah keluar. Sampai jumpa!");
 }
 function doAjuk(){
  var name=$("apName").value.trim(),ver=$("apVer").value.trim(),price=parseInt($("apPrice").value,10)||0,bad=false;
@@ -444,7 +465,8 @@ document.addEventListener("click",function(e){
     toast(apPhoto?"Foto kepasang (placeholder)":"Foto dilepas");return}
    if(t.hasAttribute("data-jenis")){openJenis();return}
    if((a=t.getAttribute("data-picktype"))){pickJenis(a);return}
-   if(t.hasAttribute("data-soon")){toast("Unofficial (merch) segera dibuka — sabar ya");return}
+   if((a=t.getAttribute("data-startadd"))){apType=a;closeSheet();cur="ajukan";render();window.scrollTo(0,0);return}
+   if(t.hasAttribute("data-soon")){toast("Unofficial (merch) coming soon — sabar ya");return}
    if((a=t.getAttribute("data-tf"))){TF=a;softRender();return}
    if((a=t.getAttribute("data-resi"))){openResi(parseInt(a,10));return}
    if((a=t.getAttribute("data-sim"))){simNext(parseInt(a,10));return}
@@ -470,5 +492,5 @@ document.addEventListener("input",function(e){
 app=$("app");hdr=$("hdr");tabbar=$("tabbar");
 loadUsers();
 sesLoad();
-if(SES){slLoad();cur="dash"}
+if(gate()){slLoad();cur="dash"}
 render();
