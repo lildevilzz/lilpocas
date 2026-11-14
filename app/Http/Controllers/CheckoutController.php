@@ -60,6 +60,11 @@ class CheckoutController extends Controller
                     ->get()
                     ->keyBy('product_id');
 
+                    $consignments = DB::table('consignments')
+                    ->whereIn('product_id', array_keys($wanted))
+                    ->get()
+                    ->keyBy('product_id');
+
                 $subtotal = 0;
 
                 foreach ($wanted as $pid => $qty) {
@@ -100,8 +105,8 @@ class CheckoutController extends Controller
                         'product_id'        => $pid,
                         'qty'               => $qty,
                         'price_at_purchase' => $products[$pid]->price,
-                        'fee_amount'        => 0,
-                        'consignment_id'    => null,
+                        'fee_amount'        => $consignments->get($pid)->fee_amount ?? 0,
+                        'consignment_id'    => $consignments->get($pid)->consignment_id ?? null,
                     ]); // <- trigger trg_stock_out jalan di sini
                 }
 

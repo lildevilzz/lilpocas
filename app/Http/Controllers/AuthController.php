@@ -25,7 +25,7 @@ class AuthController extends Controller
         ]);
 
         $customerRoleId = DB::table('roles')
-            ->where('role_name', 'customer')
+            ->where('role_name', 'buyer')
             ->value('role_id');
 
         if (!$customerRoleId) {
@@ -60,40 +60,52 @@ class AuthController extends Controller
         ], 201);
     }
 
-    public function login(Request $request)
-{
-    $request->validate([
-        'login' => 'required|string',
-        'password' => 'required|string',
-    ]);
+        public function login(Request $request)
+    {
+        $request->validate([
+            'login' => 'required|string',
+            'password' => 'required|string',
+        ]);
 
-    $user = User::where('username', $request->login)
-        ->orWhere('email', $request->login)
-        ->first();
+        $user = User::where('username', $request->login)
+            ->orWhere('email', $request->login)
+            ->first();
 
-    if (!$user || !Hash::check($request->password, $user->password_hash)) {
+        if (!$user) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Username/email atau password salah.'
+            ], 401);
+        }
+
+                $hash = $user->password_hash;
+        if (str_starts_with($hash, '$2a$') || str_starts_with($hash, '$2b$')) {
+            $hash = '$2y$' . substr($hash, 4);
+        }
+
+        if (!Hash::check($request->password, $hash)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Username/email atau password salah.'
+            ], 401);
+        }
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
         return response()->json([
-            'status' => 'error',
-            'message' => 'Username/email atau password salah.'
-        ], 401);
+            'status' => 'success',
+            'message' => 'Login berhasil.',
+            'data' => [
+                'user_id' => $user->user_id,
+                'username' => $user->username,
+                'role_id' => $user->role_id,
+                'full_name' => $user->full_name,
+                'email' => $user->email,
+                'city' => $user->city,
+            ]
+        ]);
     }
-
-    Auth::login($user);
-    $request->session()->regenerate();
-
-    return response()->json([
-        'status' => 'success',
-        'message' => 'Login berhasil.',
-        'data' => [
-            'user_id' => $user->user_id,
-            'username' => $user->username,
-            'role_id' => $user->role_id,
-            'full_name' => $user->full_name,
-            'email' => $user->email,
-            'city' => $user->city,
-        ]
-    ]);
-}
 
     public function logout(Request $request)
     {

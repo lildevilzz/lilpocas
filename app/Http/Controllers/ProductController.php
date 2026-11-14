@@ -7,10 +7,16 @@ use Illuminate\Http\Request;
 
 class ProductController extends Controller
 {
-    
+    private const KOLOM_PUBLIK = [
+        'product_id', 'product_code', 'product_name', 'member_id', 'era_id',
+        'category_id', 'type', 'origin_country', 'condition_grade',
+        'price', 'stock', 'description', 'image_url', 'is_active',
+    ];
+
     public function index(Request $request)
     {
         $query = Product::query()
+            ->select(self::KOLOM_PUBLIK)
             ->where('is_active', true);
 
         if ($request->filled('q')) {
@@ -60,6 +66,7 @@ class ProductController extends Controller
         public function show($id)
     {
         $product = Product::where('is_active', true)
+            ->select(self::KOLOM_PUBLIK)
             ->find($id);
 
         if (!$product) {
