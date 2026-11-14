@@ -250,21 +250,31 @@ function range(){
  if(SS.per==="m"){var d=new Date();return{from:new Date(d.getFullYear(),d.getMonth(),1).getTime(),days:d.getDate()}}
  var n=+SS.per;return{from:sod(Date.now())-(n-1)*DAY,days:n};
 }
-function periodOrders(all){var r=range(),to=r.from+r.days*DAY;return ORD.filter(function(o){return o.at>=r.from&&o.at<to&&(all||o.st==="paid")})}
-
-V.lap=function(){
- var r=range(),po=periodOrders(),pall=periodOrders(true);
- var omz=sumOf(po.map(function(o){return o.total})),qty=sumOf(po.map(function(o){return sumOf(o.items.map(function(i){return i.qty}))}));
- var buckets=[],i;for(i=0;i<r.days;i++)buckets.push(0);
- po.forEach(function(o){var ix=Math.round((sod(o.at)-r.from)/DAY);if(ix>=0&&ix<r.days)buckets[ix]+=o.total});
- var mx=Math.max.apply(null,buckets.concat([1])),todayIx=r.days-1,showVal=r.days<=10;
- var cols=buckets.map(function(v,ix){
+/* LABA ADMIN: fee Rp5.000 per photocard yang terjual (hanya order lunas). */
+var FEE=5000;
+function cardsOf(o){return sumOf(o.items.map(function(i){return i.qty}))}
+function labaOf(o){return cardsOf(o)*FEE}
+function barCols(bk,r){
+ var mx=Math.max.apply(null,bk.concat([1])),todayIx=r.days-1,showVal=r.days<=10;
+ return bk.map(function(v,ix){
   var d=new Date(r.from+ix*DAY),h=Math.max(2,Math.round(v/mx*110));
   return '<div style="flex:1;min-width:'+(r.days>10?24:34)+'px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">'+
    (showVal?'<div style="font-size:9.5px;color:var(--ink2);font-weight:600;margin-bottom:3px">'+(v?shortRp(v):"")+'</div>':"")+
    '<div title="'+esc(fDate(d.getTime())+" · "+rp(v))+'" style="width:100%;max-width:38px;height:'+h+'px;background:'+(ix===todayIx?"var(--ink)":"var(--pink2)")+';border-radius:8px 8px 3px 3px"></div>'+
    '<div class="mono" style="margin-top:5px;text-align:center;line-height:1.2">'+(r.days<=7?WD[d.getDay()]+"<br>":"")+d.getDate()+'</div></div>';
  }).join("");
+}
+function chartPanel(t,bk,r){
+ return '<div class="panel pad" style="margin-bottom:14px"><h2>'+t+'</h2><div style="overflow-x:auto"><div style="display:flex;align-items:flex-end;gap:6px;height:170px;padding-top:6px;min-width:'+(r.days>10?r.days*30:0)+'px">'+barCols(bk,r)+'</div></div></div>';
+}
+function periodOrders(all){var r=range(),to=r.from+r.days*DAY;return ORD.filter(function(o){return o.at>=r.from&&o.at<to&&(all||o.st==="paid")})}
+
+V.lap=function(){
+ var r=range(),po=periodOrders(),pall=periodOrders(true);
+ var omz=sumOf(po.map(function(o){return o.total})),qty=sumOf(po.map(function(o){return sumOf(o.items.map(function(i){return i.qty}))}));
+ var buckets=[],lbuckets=[],i;for(i=0;i<r.days;i++){buckets.push(0);lbuckets.push(0)}
+ po.forEach(function(o){var ix=Math.round((sod(o.at)-r.from)/DAY);if(ix>=0&&ix<r.days){buckets[ix]+=o.total;lbuckets[ix]+=labaOf(o)}});
+ var laba=qty*FEE,labaToday=lbuckets[r.days-1]||0;
  var prod={};po.forEach(function(o){o.items.forEach(function(it){var k=it.m+"|"+it.era;prod[k]=prod[k]||{m:it.m,era:it.era,q:0,t:0};prod[k].q+=it.qty;prod[k].t+=it.qty*it.price})});
  var top=Object.keys(prod).map(function(k){return prod[k]}).sort(function(a,b){return b.t-a.t}).slice(0,5),tmx=top.length?top[0].t:1;
  var topH=top.map(function(p,ix){return '<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><div class="mname">'+(ix+1)+'. '+esc(p.m)+' <span class="ss" style="font-weight:500">· '+esc(p.era)+'</span></div><div class="price">'+rp(p.t)+'</div></div><div class="bar"><i data-w="'+Math.round(p.t/tmx*100)+'"></i></div><div class="ss" style="margin-top:3px">'+p.q+' kartu terjual</div></div>'}).join("")||'<div class="empty" style="padding:22px">Belum ada penjualan di periode ini.</div>';
@@ -272,7 +282,9 @@ V.lap=function(){
  return head("Laporan penjualan",fDate(r.from)+" – "+fDate(Date.now()))+
  '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px"><div style="flex:1;min-width:240px">'+seg("per",[["7","7 hari"],["30","30 hari"],["m","Bulan ini"]]).replace('margin-bottom:14px','margin-bottom:0')+'</div><button type="button" class="btn ghost sm" data-csv>Unduh CSV</button></div>'+
  '<div class="statgrid stag" style="margin-bottom:14px">'+stat("Omzet (lunas)",rp(omz))+stat("Order lunas",po.length)+stat("Kartu terjual",qty)+stat("Rata-rata / order",rp(po.length?Math.round(omz/po.length):0))+'</div>'+
- '<div class="panel pad" style="margin-bottom:14px"><h2>Omzet per hari</h2><div style="overflow-x:auto"><div style="display:flex;align-items:flex-end;gap:6px;height:170px;padding-top:6px;min-width:'+(r.days>10?r.days*30:0)+'px">'+cols+'</div></div></div>'+
+ '<div class="pink-panel" style="margin-bottom:14px"><div class="ss">Laba admin · periode ini</div><div style="font-size:30px;font-weight:800;line-height:1.1;margin:3px 0 4px">'+rp(laba)+'</div><div class="ss">'+qty+' kartu terjual × '+rp(FEE)+' fee per photocard</div>'+
+ '<div class="kv" style="margin-top:10px"><span>Laba hari ini</span><b>'+rp(labaToday)+'</b></div><div class="kv"><span>Rata-rata laba / hari</span><b>'+rp(Math.round(laba/r.days))+'</b></div><p class="fine" style="margin:8px 0 0">Laba cuma dihitung dari order yang sudah lunas.</p></div>'+
+ chartPanel("Omzet per hari",buckets,r)+chartPanel("Laba per hari",lbuckets,r)+
  '<div class="split" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px"><div class="panel pad"><h2>Produk terlaris</h2>'+topH+'</div>'+
  '<div class="panel pad"><h2>Status pembayaran</h2><div class="kv"><span>Lunas</span><b>'+cnt("paid")+' order</b></div><div class="kv"><span>Nunggu verifikasi</span><b>'+cnt("verifying")+' order</b></div><div class="kv"><span>Ditolak</span><b>'+cnt("rejected")+' order</b></div><div class="kv total"><span>Total order masuk</span><span>'+pall.length+'</span></div><p class="fine" style="margin-bottom:0">Omzet hanya menghitung order yang sudah lunas.</p></div></div>';
 };
@@ -306,8 +318,8 @@ function selNo(u){
 }
 function reqSet(id,st){var r=WTB.filter(function(x){return x.id===id})[0];if(!r)return;r.status=st;r.upd=Date.now();saveW();softRender();toast(st==="proses"?"Request diproses":st==="done"?"Request selesai":"Request ditolak")}
 function csv(){
- var rows=[["Order","Tanggal","Jam","Buyer","Item","Total"]];
- periodOrders().sort(function(a,b){return a.at-b.at}).forEach(function(o){rows.push([o.id,fDate(o.at),fTime(o.at),o.buyer,o.items.map(function(i){return i.m+" "+i.era+" x"+i.qty}).join("; "),o.total])});
+ var rows=[["Order","Tanggal","Jam","Buyer","Item","Total","Kartu","Laba"]];
+ periodOrders().sort(function(a,b){return a.at-b.at}).forEach(function(o){rows.push([o.id,fDate(o.at),fTime(o.at),o.buyer,o.items.map(function(i){return i.m+" "+i.era+" x"+i.qty}).join("; "),o.total,cardsOf(o),labaOf(o)])});
  var txt=rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(",")}).join("\n");
  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+txt],{type:"text/csv;charset=utf-8"}));a.download="laporan-penjualan-lilpocas.csv";document.body.appendChild(a);a.click();
  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);toast("CSV diunduh");

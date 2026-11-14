@@ -343,7 +343,7 @@ V.profil=function(){
  if(!SES||!SL)return V.login();
  var bSel='<option value="">Pilih dulu</option>'+BANKS.map(function(b){return '<option'+(SL.bank===b?' selected="selected"':"")+'>'+b+'</option>'}).join("");
  return '<div class="pagehead"><h1>Profil</h1><span class="c"></span></div>'+
- '<div class="panel pad" style="margin-bottom:12px;display:flex;align-items:center;gap:13px"><div class="coin">'+esc(SES.username.charAt(0).toUpperCase())+'</div>'+
+ '<div class="panel pad" style="margin-bottom:12px;display:flex;align-items:center;gap:13px">'+avWrap(SES.username,avInitial(),"")+
  '<div class="grow"><div class="st">@'+esc(SES.username)+'</div><div class="ss">'+(SES.full_name?esc(SES.full_name)+" · ":"")+SL.items.length+' titipan</div></div><span class="verbadge">peran: buyer + seller</span></div>'+
  '<div class="panel pad" style="margin-bottom:12px"><h2>Rekening pencairan</h2>'+
  '<div class="g2"><div class="field"><label class="l">Bank / e-wallet</label><select class="f" id="prBank">'+bSel+'</select></div>'+
@@ -358,6 +358,58 @@ V.profil=function(){
  '<p class="fine" style="text-align:center">Keluar di sini juga mengakhiri sesi di halaman buyer — akunnya emang satu.</p>'+
  '<div class="hand" style="text-align:center;margin-top:6px">data identitas & rekening tersimpan di browser ini</div>';
 };
+
+/* ===== FOTO PROFIL (shared buyer + seller) =====
+   Satu akun, satu foto: pakai key localStorage "pc_avatar_<username>" yang sama dengan halaman buyer
+   (data URL JPEG, dipotong persegi & di-resize 256px). Ganti di salah satu halaman, dua-duanya ikut.
+   Production: upload ke server/storage (mis. POST /api/profile/avatar) dan simpan URL-nya di users.avatar_url. */
+function avKey(u){return "pc_avatar_"+u}
+function avGet(u){var v=lsGet(avKey(u));return (v&&/^data:image\/(jpeg|png|webp);base64,/.test(v))?v:""}
+function avInitial(){return esc(SES.username.charAt(0).toUpperCase())}
+function avCoin(u,fallback,style){
+ var a=avGet(u);
+ return '<div class="coin" style="'+(style||"")+(a?";padding:0;overflow:hidden":"")+'">'+
+  (a?'<img src="'+a+'" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block">':fallback)+'</div>';
+}
+function avWrap(u,fallback,style){
+ return '<button type="button" data-avatar title="Ganti foto profil" aria-label="Ganti foto profil" style="position:relative;flex:none;border:0;background:none;padding:0;margin:0;cursor:pointer;color:inherit;font:inherit">'+avCoin(u,fallback,style)+
+  '<span style="position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;border:2px solid #fff;display:grid;place-items:center"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span></button>';
+}
+function openAvatarSheet(){
+ if(!SES)return;
+ var has=!!avGet(SES.username);
+ openSheet(
+  '<div style="font-weight:800;font-size:19px;margin-bottom:4px">Foto profil</div>'+
+  '<div class="ss" style="margin-bottom:14px">Satu foto buat akun buyer dan seller kamu.</div>'+
+  '<div style="display:flex;justify-content:center;margin-bottom:16px">'+avCoin(SES.username,avInitial(),"width:96px;height:96px;font-size:34px")+'</div>'+
+  '<input type="file" id="avFile" accept="image/*" style="display:none">'+
+  '<button type="button" class="btn full" data-avpick style="margin-bottom:8px">'+(has?"Ganti foto":"Pilih foto")+'</button>'+
+  (has?'<button type="button" class="btn ghost full" data-avdel style="margin-bottom:8px">Hapus foto</button>':'')+
+  '<p class="fine" style="text-align:center;margin:4px 0 12px">JPG, PNG, atau WebP. Otomatis dipotong persegi.</p>'+
+  '<button type="button" class="btn ghost full" data-sheet-close>Tutup</button>');
+}
+function avProcess(file,done){
+ if(!file)return;
+ if(!/^image\//.test(file.type)){toast("Pilih file gambar ya");return}
+ if(file.size>10*1024*1024){toast("Fotonya kegedean, maksimal 10 MB");return}
+ var fr=new FileReader();
+ fr.onerror=function(){toast("Foto gagal dibaca, coba lagi")};
+ fr.onload=function(){
+  var img=new Image();
+  img.onerror=function(){toast("Foto nggak bisa dibuka, coba file lain")};
+  img.onload=function(){
+   var S=256,c=document.createElement("canvas"),w=img.naturalWidth,h=img.naturalHeight,m=Math.min(w,h),x;
+   c.width=c.height=S;x=c.getContext("2d");
+   x.fillStyle="#fff";x.fillRect(0,0,S,S);
+   x.drawImage(img,(w-m)/2,(h-m)/2,m,m,0,0,S,S);
+   done(c.toDataURL("image/jpeg",.85));
+  };
+  img.src=fr.result;
+ };
+ fr.readAsDataURL(file);
+}
+function avSave(dataUrl){lsSet(avKey(SES.username),dataUrl);closeSheet();softRender();toast("Foto profil diperbarui")}
+function avDelete(){lsDel(avKey(SES.username));closeSheet();softRender();toast("Foto profil dihapus")}
 
 /* ===== SHEET: INPUT RESI INBOUND ===== */
 function openResi(id){
@@ -459,6 +511,10 @@ document.addEventListener("click",function(e){
   if(t.nodeType===1){
    if((a=t.getAttribute("data-go"))){go(a);return}
    if(t.hasAttribute("data-logout")){doLogout();return}
+   if(t.hasAttribute("data-sheet-close")){closeSheet();return}
+   if(t.hasAttribute("data-avatar")){openAvatarSheet();return}
+   if(t.hasAttribute("data-avpick")){var af=$("avFile");if(af)af.click();return}
+   if(t.hasAttribute("data-avdel")){avDelete();return}
    if(t.hasAttribute("data-photo")){
     apPhoto=!apPhoto;var d=$("apDrop");
     if(d){d.classList.toggle("has",apPhoto);d.classList.remove("err")}
@@ -481,6 +537,9 @@ document.addEventListener("click",function(e){
  }
 });
  $("sheet").addEventListener("click",function(e){if(e.target===this)closeSheet()});
+document.addEventListener("change",function(e){
+ if(e.target&&e.target.id==="avFile"){var f=e.target.files&&e.target.files[0];e.target.value="";avProcess(f,avSave)}
+});
 document.addEventListener("input",function(e){
  if(e.target&&e.target.id==="apPrice"){
   var p=parseInt(e.target.value,10)||0,el=$("apCat");

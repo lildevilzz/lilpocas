@@ -13,3 +13,7 @@ Route::get('/seller', function () {
 Route::get('/admin', function () {
     return view('admin');
 });
+
+Route::get('/warehouse', function () {
+    return view('warehouse');
+});
