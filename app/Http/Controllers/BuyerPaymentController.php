@@ -12,6 +12,9 @@ class BuyerPaymentController extends Controller
     // Batas waktu upload ulang (jam) -- samakan dengan AdminPaymentRejectController
     private const REUPLOAD_HOURS = 2;
 
+    // Jeda tunggu (menit) sejak ditolak sebelum boleh upload ulang -- samakan dengan AdminPaymentRejectController
+    private const REUPLOAD_DELAY_MINUTES = 30;
+
     // POST /api/orders/{id}/reupload  (form-data: proof)
     // Buyer upload ulang bukti bayar yang ditolak: failed -> verifying
     public function reupload(Request $request, $id)
@@ -47,11 +50,22 @@ class BuyerPaymentController extends Controller
                 ], 422);
             }
 
-            $deadline = Carbon::parse($payment->verified_at)->addHours(self::REUPLOAD_HOURS);
+            $rejectedAt = Carbon::parse($payment->verified_at);
+            $openAt     = $rejectedAt->copy()->addMinutes(self::REUPLOAD_DELAY_MINUTES);
+            $deadline   = $rejectedAt->copy()->addHours(self::REUPLOAD_HOURS);
+
             if (now()->greaterThan($deadline)) {
                 return response()->json([
                     'status'  => 'error',
                     'message' => 'Batas waktu upload ulang sudah habis.'
+                ], 422);
+            }
+
+            if (now()->lessThan($openAt)) {
+                return response()->json([
+                    'status'  => 'error',
+                    'message' => 'Upload ulang baru bisa mulai pukul ' . $openAt->format('H:i')
+                                 . ' (jeda ' . self::REUPLOAD_DELAY_MINUTES . ' menit setelah ditolak).'
                 ], 422);
             }
 

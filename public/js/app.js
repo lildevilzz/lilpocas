@@ -404,7 +404,36 @@ V.lockerOld=function(){
  '<div class="kv"><span>In transit</span><b>'+holds.filter(function(h){return h.st==="in_transit"}).length+" barang</b></div></div></div></div>";
 };
 
-V.me=function(){
+/* ===== PESANAN SAYA + UPLOAD ULANG ===== */
+var REUP_ID=0;
+function loadMyOrders(){
+ fetch("/api/my-orders",{headers:{"Accept":"application/json"}}).then(function(r){return r.json()}).then(function(j){
+  var el=document.getElementById("myOrders");if(!el)return;
+  var a=(j&&j.data)||[];
+  if(!a.length){el.textContent="Belum ada pesanan.";return}
+  var SL={pending:"Belum lunas",paid:"Lunas",packed:"Dikemas",shipped:"Dikirim",completed:"Selesai",cancelled:"Dibatalkan"};
+  el.innerHTML=a.slice(0,5).map(function(o){
+   var info="";
+   if(o.status==="cancelled")info="Pesanan dibatalkan.";
+   else if(o.payment_status==="verifying")info="Bukti bayar sedang diverifikasi admin.";
+   else if(o.payment_status==="pending")info="Menunggu pembayaran.";
+   else if(o.reupload_state==="wait")info="Bukti bayar ditolak. Upload ulang bisa mulai pukul "+o.reupload_open_at+" (batas "+o.reupload_deadline+").";
+   else if(o.reupload_state==="open")info="Bukti bayar ditolak. Upload ulang sebelum pukul "+o.reupload_deadline+".";
+   else if(o.reupload_state==="expired")info="Batas upload ulang habis, pesanan akan dibatalkan.";
+   var btn=o.reupload_state==="open"?'<button type="button" class="btn sm" data-reup="'+o.order_id+'">Upload ulang</button>':"";
+   return '<div style="padding:10px 0;border-bottom:1px solid var(--bg2)"><div style="display:flex;justify-content:space-between;gap:10px"><b>Pesanan #'+o.order_id+'</b><span>'+rp(o.total)+'</span></div><div class="ss">'+escHtml((o.items||[]).join(", "))+'</div><div class="ss" style="margin-top:2px">'+(SL[o.status]||o.status)+(info?" - "+info:"")+'</div>'+(btn?'<div style="margin-top:6px">'+btn+'</div>':"")+'</div>';
+  }).join("");
+ }).catch(function(){var el=document.getElementById("myOrders");if(el)el.textContent="Pesanan gagal dimuat."});
+}
+function doReupload(f){
+ if(!f||!REUP_ID){return}
+ var fd=new FormData();fd.append("proof",f);
+ fetch("/api/orders/"+REUP_ID+"/reupload",{method:"POST",headers:{"Accept":"application/json"},body:fd})
+ .then(function(r){return r.json().catch(function(){return {}})})
+ .then(function(j){toast((j&&j.message)||"Upload ulang gagal");loadMyOrders()})
+ .catch(function(){toast("Upload ulang gagal, coba lagi")});
+}
+V.me=function(){loadMyOrders();
  var p=pts(),s=session();
  fetch("/api/my-points",{headers:{"Accept":"application/json"}}).then(function(r){return r.json()}).then(function(j){var el=document.getElementById("ptsNum");if(el&&j&&j.data){el.textContent=j.data.point_balance}}).catch(function(){});
  return '<div class="pagehead"><h1>Akun</h1></div>'+
@@ -412,6 +441,7 @@ V.me=function(){
  '<div style="flex:1"><h2 style="margin:0">'+USER+'</h2><div class="ss">'+((s&&s.full_name)?s.full_name+" · ":"")+"Verified ENGENE</div></div>"+
  '<button type="button" class="btn ghost sm" data-logout>Log Out</button></div>'+
  '<div class="panel pad" style="margin-bottom:14px"><h2>Poin Kamu</h2><div style="display:flex;align-items:baseline;gap:8px"><span id="ptsNum" style="font-size:28px;font-weight:800">'+p+'</span><span class="ss">poin</span></div><div class="ss" style="margin-top:4px">Tiap Rp1.000 = 1 poin</div></div>'+
+ '<div class="panel pad" style="margin-bottom:14px"><h2>Pesanan Saya</h2><div id="myOrders" class="ss">Memuat pesanan...</div><input type="file" id="reupFile" accept="image/png,image/jpeg,image/webp" style="display:none"></div>'+
  '<div class="panel" style="margin-bottom:14px">'+
  '<div class="menu" data-go="wish">'+I.heart+'<span style="margin-left:12px">Wishlist &amp; Nabung</span><span class="spacer"></span><span class="ss">'+wish.size+' item</span></div>'+
  '<div class="menu" data-go="locker">'+I.box+'<span style="margin-left:12px">Cek Status Pengiriman</span><span class="spacer"></span><span class="ss">'+holds.length+' barang</span></div>'+
@@ -879,6 +909,8 @@ document.addEventListener("click",function(e){
   var id=+w.getAttribute("data-wish");
   if(wish.has(id)){wish.delete(id);toast("Dihapus dari wishlist")}else{wish.set(id,0);toast("Masuk wishlist")}
   saveUserData();render(false);return}
+ var ru=t.closest("[data-reup]");
+ if(ru){REUP_ID=+ru.getAttribute("data-reup");var rf=document.getElementById("reupFile");if(rf)rf.click();return}
  var sub=t.closest("[data-submitreq]");
  if(sub){doRequest();return}
  var grab=t.closest("[data-grab]");
@@ -900,6 +932,7 @@ document.addEventListener("click",function(e){
 });
 
 document.addEventListener("change",function(e){
+ if(e.target.id==="reupFile"){var rf2=e.target.files&&e.target.files[0];e.target.value="";doReupload(rf2);return}
  if(e.target.id==="avFile"){var af=e.target.files&&e.target.files[0];e.target.value="";avProcess(af,avSave);return}
  if(e.target.id==="dfav"){FDraft.av=e.target.checked;renderFilterBody();return}
  if(e.target.id==="srt"){SRTV=e.target.value;render();return}

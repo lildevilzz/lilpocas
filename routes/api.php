@@ -64,6 +64,7 @@ Route::get('/test-admin', function () {
         Route::post('/shipments', [\App\Http\Controllers\ShipmentController::class, 'store']);
         Route::get('/my-items', [\App\Http\Controllers\BuyerItemController::class, 'index']);
         Route::get('/my-points', [\App\Http\Controllers\BuyerPointController::class, 'index']);
+        Route::get('/my-orders', [\App\Http\Controllers\BuyerOrderController::class, 'index']);
     });
     });
 });
