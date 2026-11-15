@@ -33,7 +33,8 @@ class AdminConsignmentController extends Controller
                 'p.stock',
                 'p.type',
                 'p.origin_country',
-                'p.condition_grade'
+                'p.condition_grade',
+                'p.image_url'
             )
             ->get();
 

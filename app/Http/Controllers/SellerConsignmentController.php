@@ -39,6 +39,7 @@ class SellerConsignmentController extends Controller
                 'p.origin_country',
                 'p.condition_grade',
                 'p.description',
+                'p.image_url',
                 'm.stage_name as member_name',
                 'e.era_name as era_name',
                 'k.category_name as category_name'
@@ -61,12 +62,19 @@ class SellerConsignmentController extends Controller
             'condition_grade' => 'required|in:sealed,mint,near_mint,very_good,good',
             'agreed_price'    => 'required|integer|min:1000|max:100000000',
             'description'     => 'nullable|string|max:500',
+            'photo'           => 'nullable|file|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
 
         $agreed = (int) $v['agreed_price'];
         $price  = $agreed + self::FEE;
 
-        $result = DB::transaction(function () use ($v, $agreed, $price) {
+        // Simpan foto (kalau ada) ke storage/app/public/uploads/consignments
+        $imagePath = null;
+        if ($request->hasFile('photo')) {
+            $imagePath = $request->file('photo')->store('uploads/consignments', 'public');
+        }
+
+        $result = DB::transaction(function () use ($v, $agreed, $price, $imagePath) {
             // Kode produk unik (dibuat backend)
             do {
                 $code = 'CS-' . strtoupper(Str::random(8));
@@ -85,6 +93,7 @@ class SellerConsignmentController extends Controller
                 'price'           => $price,
                 'stock'           => 1, // satu konsinyasi = satu barang
                 'description'     => $v['description'] ?? null,
+                'image_url'       => $imagePath,
                 'is_active'       => false, // belum tayang sampai disetujui & masuk gudang
             ], 'product_id');
 
@@ -103,6 +112,7 @@ class SellerConsignmentController extends Controller
                 'agreed_price'   => $agreed,
                 'fee_amount'     => self::FEE,
                 'price'          => $price,
+                'image_url'      => $imagePath,
                 'status'         => 'pending',
             ];
         });

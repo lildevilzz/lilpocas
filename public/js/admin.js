@@ -29,7 +29,7 @@ function api(url,method){
 }
 
 /* ===== STATE ===== */
-var PAY=[],CON=[],NPEND=0;
+var PAY=[],CON=[],NPEND=0,WTB=[];
 var cur="dash",hdr=$("hdr"),app=$("app"),tabbar=$("tabbar");
 var SS={con:"pending",per:"30"};var REP=null;var SUM=null;
 
@@ -55,8 +55,15 @@ function loadPend(cb){
   if(cb)cb();
  }).catch(function(){});
 }
+function loadWtb(cb){
+ api("/api/admin/wtb").then(function(x){
+  if(x.ok)WTB=Array.isArray(x.j)?x.j:(x.j.data||[]);else toast(x.j.message||"Gagal ambil request WTB");
+  if(cb)cb();
+ }).catch(function(){toast("Gagal terhubung ke server")});
+}
+function nOpenWtb(){return WTB.filter(function(w){return w.status==="open"}).length}
 function refreshAll(){
- loadPay(function(){loadPend(function(){loadCon(function(){softRender()})})});
+ loadPay(function(){loadPend(function(){loadWtb(function(){loadCon(function(){softRender()})})})});
 }
 
 /* ===== UI ===== */
@@ -72,8 +79,8 @@ function render(){
 function softRender(){_sy=window.scrollY||document.documentElement.scrollTop||0;render();window.scrollTo(0,_sy)}
 function go(v){cur=v;render();window.scrollTo(0,0);if(v==="rep"){loadRep();loadSum()}}
 
-var TABS=[["dash","Beranda",I.home],["trx","Transaksi",I.receipt],["con","Titipan",I.box],["rep","Laporan",I.receipt]];
-function badgeOf(k){return k==="trx"?PAY.length:k==="con"?NPEND:0}
+var TABS=[["dash","Beranda",I.home],["trx","Transaksi",I.receipt],["con","Titipan",I.box],["wtb","Request",I.store],["rep","Laporan",I.receipt]];
+function badgeOf(k){return k==="trx"?PAY.length:k==="con"?NPEND:k==="wtb"?nOpenWtb():0}
 function header(){
  if(!isAdmin()){
   hdr.innerHTML='<header><div class="hd"><div class="logo"><span>LIL</span><b>POCAS</b></div><div class="icons"><span class="tag">ADMIN</span></div></div></header>';
@@ -133,11 +140,25 @@ V.trx=function(){
 V.con=function(){
  var rows=CON.map(function(c){
   var btns=c.status==="pending"?'<div class="rowbtns" style="margin-top:9px"><button type="button" class="btn sm" data-cok="'+c.consignment_id+'">ACC</button><button type="button" class="btn ghost sm" data-cno="'+c.consignment_id+'">Tolak</button></div>':"";
-  return '<div class="srow"><div class="ith">KSN</div><div class="grow"><div class="mname">'+esc(c.product_name)+'</div><div class="ss">@'+esc(c.seller_username)+' · '+esc(c.condition_grade)+' · '+esc(c.origin_country)+' · '+esc(c.type)+'</div><div class="mono" style="margin-top:3px">'+esc(c.product_code)+' · diajukan '+fWhen(c.submitted_at)+'</div>'+btns+'</div>'+
+  return '<div class="srow"><div class="ith" style="overflow:hidden;padding:0">'+(c.image_url?'<a href="/storage/'+encodeURI(c.image_url)+'" target="_blank" rel="noopener"><img src="/storage/'+encodeURI(c.image_url)+'" alt="foto" style="width:100%;height:100%;object-fit:cover;display:block"></a>':'KSN')+'</div><div class="grow"><div class="mname">'+esc(c.product_name)+'</div><div class="ss">@'+esc(c.seller_username)+' · '+esc(c.condition_grade)+' · '+esc(c.origin_country)+' · '+esc(c.type)+'</div><div class="mono" style="margin-top:3px">'+esc(c.product_code)+' · diajukan '+fWhen(c.submitted_at)+'</div>'+btns+'</div>'+
   '<div class="rcol"><div class="price">'+rp(c.agreed_price)+'</div><div class="mono">katalog '+rp(c.price)+'</div>'+cchip(c.status)+'</div></div>';
  }).join("")||'<div class="panel"><div class="empty">Tidak ada titipan di status ini.</div></div>';
  return head("Titipan",CON.length+" barang")+
  seg("con",[["pending","Nunggu ACC"],["approved","Di-ACC"],["in_transit","Otw gudang"],["listed","Tayang"],["settled","Dana cair"],["rejected","Ditolak"]])+rows;
+};
+
+/* ===== REQUEST WTB ===== */
+var WST={open:["Baru","pink"],fulfilled:["Terpenuhi","ok"],closed:["Ditutup",""]};
+V.wtb=function(){
+ var rows=WTB.map(function(w){
+  var st=WST[w.status]||[w.status,""];
+  var wa=String(w.phone||"").replace(/\D/g,"");
+  if(wa.charAt(0)==="0")wa="62"+wa.slice(1);
+  return '<div class="srow"><div class="ith">WTB</div><div class="grow"><div class="mname">'+esc(w.item_description)+'</div><div class="ss">@'+esc(w.username)+' \u00b7 '+esc(w.phone||"-")+'</div><div class="mono" style="margin-top:3px">#'+w.buy_request_id+' \u00b7 '+fWhen(w.created_at)+'</div>'+
+  (wa?'<div class="rowbtns" style="margin-top:9px"><a class="btn sm" href="https://wa.me/'+wa+'" target="_blank" rel="noopener">WhatsApp</a></div>':"")+'</div>'+
+  '<div class="rcol"><div class="price">'+rp(w.budget_max)+'</div><div class="mono">budget maks</div><span class="chip '+st[1]+'">'+st[0]+'</span></div></div>';
+ }).join("")||'<div class="panel"><div class="empty">Belum ada request WTB.</div></div>';
+ return head("Request WTB",WTB.length+" request")+'<p class="fine" style="margin-top:0">Request dari buyer. Hubungi lewat WhatsApp.</p>'+rows;
 };
 
 /* ===== LAPORAN ===== */

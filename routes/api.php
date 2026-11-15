@@ -65,6 +65,10 @@ Route::get('/test-admin', function () {
         Route::get('/my-items', [\App\Http\Controllers\BuyerItemController::class, 'index']);
         Route::get('/my-points', [\App\Http\Controllers\BuyerPointController::class, 'index']);
         Route::get('/my-orders', [\App\Http\Controllers\BuyerOrderController::class, 'index']);
+        Route::get('/wtb', [\App\Http\Controllers\WtbController::class, 'index']);
+        Route::post('/wtb', [\App\Http\Controllers\WtbController::class, 'store']);
+        Route::get('/points', [\App\Http\Controllers\RedeemController::class, 'index']);
+        Route::post('/redeem', [\App\Http\Controllers\RedeemController::class, 'store']);
     });
     });
 });
@@ -94,6 +98,7 @@ Route::middleware('role:3')->prefix('admin')->group(function () {
     Route::get('/consignments', [\App\Http\Controllers\AdminConsignmentController::class, 'index']);
     Route::post('/consignments/{id}/approve', [\App\Http\Controllers\AdminConsignmentController::class, 'approve']);
     Route::post('/consignments/{id}/reject', [\App\Http\Controllers\AdminConsignmentController::class, 'reject']);
+    Route::get('/wtb', [\App\Http\Controllers\WtbController::class, 'adminIndex']);
 
     Route::get('/reports/monthly-sales', function () {
         return response()->json(DB::table('v_monthly_sales')->get());

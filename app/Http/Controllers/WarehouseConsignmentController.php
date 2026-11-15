@@ -33,7 +33,8 @@ class WarehouseConsignmentController extends Controller
                 'p.product_code',
                 'p.product_name',
                 'p.stock',
-                'p.is_active'
+                'p.is_active',
+                'p.image_url'
             )
             ->get();
 

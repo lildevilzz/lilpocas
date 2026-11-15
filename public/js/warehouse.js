@@ -121,7 +121,7 @@ V.dash=function(){
 
 V.inb=function(){
  var rows=INB.map(function(c){
-  return '<div class="srow"><div class="ith">KSN</div><div class="grow"><div class="mname">'+esc(c.product_name)+'</div><div class="mono" style="margin-top:3px">'+esc(c.product_code)+' · seller #'+c.seller_id+'</div>'+
+  return '<div class="srow"><div class="ith" style="overflow:hidden;padding:0">'+(c.image_url?'<a href="/storage/'+encodeURI(c.image_url)+'" target="_blank" rel="noopener"><img src="/storage/'+encodeURI(c.image_url)+'" alt="foto" style="width:100%;height:100%;object-fit:cover;display:block"></a>':'KSN')+'</div><div class="grow"><div class="mname">'+esc(c.product_name)+'</div><div class="mono" style="margin-top:3px">'+esc(c.product_code)+' · seller #'+c.seller_id+'</div>'+
   '<div class="rowbtns" style="margin-top:9px"><button type="button" class="btn sm" data-recv="'+c.consignment_id+'">Terima &amp; tayangkan</button></div></div>'+
   '<div class="rcol"><div class="price">'+rp(c.agreed_price)+'</div><span class="chip pink">Otw ke gudang</span></div></div>';
  }).join("")||emptyBox("Tidak ada titipan yang sedang dalam perjalanan.");
@@ -130,7 +130,7 @@ V.inb=function(){
 
 V.stk=function(){
  var rows=STK.map(function(c){
-  return '<div class="srow"><div class="ith">KSN</div><div class="grow"><div class="mname">'+esc(c.product_name)+'</div><div class="mono" style="margin-top:3px">'+esc(c.product_code)+' · stok '+c.stock+'</div></div>'+
+  return '<div class="srow"><div class="ith" style="overflow:hidden;padding:0">'+(c.image_url?'<a href="/storage/'+encodeURI(c.image_url)+'" target="_blank" rel="noopener"><img src="/storage/'+encodeURI(c.image_url)+'" alt="foto" style="width:100%;height:100%;object-fit:cover;display:block"></a>':'KSN')+'</div><div class="grow"><div class="mname">'+esc(c.product_name)+'</div><div class="mono" style="margin-top:3px">'+esc(c.product_code)+' · stok '+c.stock+'</div></div>'+
   '<div class="rcol"><div class="price">'+rp(c.agreed_price)+'</div><span class="chip ok">Tayang</span></div></div>';
  }).join("")||emptyBox("Belum ada titipan yang tayang.");
  return head("Stok titipan",STK.length+" barang")+rows;
