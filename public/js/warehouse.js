@@ -151,6 +151,44 @@ V.out=function(){
  seg("out",[["requested","Diminta"],["packing","Packing"],["shipped","Dikirim"],["delivered","Sampai"]])+rows;
 };
 
+/* ===== KIRIMAN SHOPEE (menggantikan V.out, openShip, doShip di atas) ===== */
+V.out=function(){
+ var rows=OUT.map(function(s){
+  var btn="";
+  if(s.status==="requested")btn='<button type="button" class="btn sm" data-pack="'+s.shipment_id+'">Mulai packing</button>';
+  else if(s.status==="packing")btn='<button type="button" class="btn sm" data-shipsheet="'+s.shipment_id+'">Input resi &amp; kirim</button>';
+  else if(s.status==="shipped")btn='<button type="button" class="btn sm" data-deliver="'+s.shipment_id+'">Tandai sampai</button>';
+  var track=(s.tracking_number?'<div class="mono" style="margin-top:3px">'+esc(s.carrier||"")+' &middot; '+esc(s.tracking_number)+'</div>':"")+
+   (s.channel==="shopee"?'<div class="ss" style="margin-top:3px"><b>SHOPEE</b> - cocokkan kode klaim di catatan pesanan Shopee'+(s.shopee_order_ref?' &middot; pesanan '+esc(s.shopee_order_ref):'')+'</div>':"");
+  return '<div class="srow"><div class="ith">OUT</div><div class="grow"><div class="mname">'+esc(s.claim_code)+' &middot; @'+esc(s.username)+'</div><div class="ss">'+outText(s)+'</div><div class="ss">'+esc(s.address||"")+', '+esc(s.city||"")+'</div>'+track+(btn?'<div class="rowbtns" style="margin-top:9px">'+btn+'</div>':"")+'</div>'+
+  '<div class="rcol"><div class="price">'+rp(s.shipping_cost)+'</div><span class="chip ink">'+esc(s.status)+'</span></div></div>';
+ }).join("")||emptyBox("Tidak ada kiriman di status ini.");
+ return head("Kiriman keluar",OUT.length+" kiriman")+
+ seg("out",[["requested","Diminta"],["packing","Packing"],["shipped","Dikirim"],["delivered","Sampai"]])+rows;
+};
+function openShip(id){
+ var shp=(OUT||[]).filter(function(x){return String(x.shipment_id)===String(id)})[0];
+ var isSp=!!(shp&&shp.channel==="shopee");
+ var opts=CARRIERS.map(function(c){return '<option>'+esc(c)+'</option>'}).join("");
+ openSheet('<div style="font-weight:800;font-size:19px;margin-bottom:10px">Kirim paket</div>'+
+  (isSp?'<div class="ss" style="margin-bottom:10px">Kiriman Shopee. Salin nomor pesanan dan resi dari Shopee Seller, setelah mencocokkan kode klaim '+esc(shp.claim_code)+' di catatan pesanan.</div>':'')+
+  '<div class="field"><label class="l">Kurir</label><select class="f" id="wsCarrier">'+opts+'</select></div>'+
+  '<div class="field"><label class="l">No. resi kurir *</label><input class="f" id="wsTrack" placeholder="mis. JX0099887766" autocomplete="off"></div>'+
+  (isSp?'<div class="field"><label class="l">No. pesanan Shopee *</label><input class="f" id="wsRef" placeholder="mis. 2611151ABCDEFG" autocomplete="off"></div>':'')+
+  '<button type="button" class="btn full" data-doship="'+id+'" style="margin-bottom:8px">Tandai sudah dikirim</button>'+
+  '<button type="button" class="btn ghost full" data-sheet-close>Batal</button>');
+}
+function doShip(id){
+ var tr=($("wsTrack").value||"").trim(),ca=$("wsCarrier").value;
+ var rf=$("wsRef")?($("wsRef").value||"").trim():"";
+ if(tr.length<5){$("wsTrack").classList.add("err");toast("Resi minimal 5 karakter");return}
+ if($("wsRef")&&!rf){$("wsRef").classList.add("err");toast("No. pesanan Shopee wajib diisi");return}
+ api("/api/warehouse/shipments/"+id+"/ship","POST",{tracking_number:tr,carrier:ca,shopee_order_ref:rf}).then(function(x){
+  if(!x.ok){toast((x.j&&x.j.message)||"Gagal menandai terkirim");return}
+  closeSheet();toast(x.j.message||"Berhasil");refreshAll();
+ }).catch(function(){toast("Gagal terhubung ke server")});
+}
+
 /* ===== AKSI ===== */
 function recv(id){
  api("/api/warehouse/consignments/"+id+"/receive","POST").then(function(x){
@@ -164,7 +202,7 @@ function shipAct(id,path){
   if(x.ok)refreshAll();
  }).catch(function(){toast("Gagal terhubung ke server")});
 }
-function openShip(id){
+function openShipLama(id){
  var opts=CARRIERS.map(function(c){return '<option>'+esc(c)+'</option>'}).join("");
  openSheet('<div style="font-weight:800;font-size:19px;margin-bottom:10px">Kirim paket</div>'+
   '<div class="field"><label class="l">Kurir</label><select class="f" id="wsCarrier">'+opts+'</select></div>'+
@@ -172,7 +210,7 @@ function openShip(id){
   '<button type="button" class="btn full" data-doship="'+id+'" style="margin-bottom:8px">Tandai sudah dikirim</button>'+
   '<button type="button" class="btn ghost full" data-sheet-close>Batal</button>');
 }
-function doShip(id){
+function doShipLama(id){
  var tr=($("wsTrack").value||"").trim(),ca=$("wsCarrier").value;
  if(tr.length<5){$("wsTrack").classList.add("err");toast("Resi minimal 5 karakter");return}
  api("/api/warehouse/shipments/"+id+"/ship","POST",{tracking_number:tr,carrier:ca}).then(function(x){

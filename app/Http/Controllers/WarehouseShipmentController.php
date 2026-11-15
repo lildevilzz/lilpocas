@@ -28,11 +28,11 @@ class WarehouseShipmentController extends Controller
             ->get([
                 's.shipment_id', 's.claim_code', 's.status', 's.address',
                 's.city', 's.country', 's.shipping_cost', 's.carrier',
-                's.tracking_number', 's.shipped_at', 'u.username',
+                's.tracking_number', 's.shipped_at', 's.channel', 's.shopee_order_ref', 'u.username',
             ]);
 
         $items = DB::table('shipment_items as si')
-            ->join('order_items as oi', 'oi.order_item_id', '=', 'si.order_item_id')
+            ->join('order_items as oi', 'oi.order_item_id', '=','si.order_item_id')
             ->join('products as p', 'p.product_id', '=', 'oi.product_id')
             ->whereIn('si.shipment_id', $shipments->pluck('shipment_id'))
             ->get([
@@ -67,9 +67,18 @@ class WarehouseShipmentController extends Controller
         $v = $request->validate([
             'tracking_number' => 'required|string|min:5|max:50',
             'carrier'         => 'required|string|max:30',
+            'shopee_order_ref' => 'nullable|string|max:50',
         ]);
 
         return DB::transaction(function () use ($v, $id) {
+            $chan = DB::table('shipments')->where('shipment_id', $id)->value('channel');
+            if ($chan === 'shopee' && empty($v['shopee_order_ref'])) {
+                return response()->json([
+                    'status'  => 'error',
+                    'message' => 'Nomor pesanan Shopee wajib diisi untuk kiriman Shopee.'
+                ], 422);
+            }
+
             $updated = DB::table('shipments')
                 ->where('shipment_id', $id)
                 ->where('status', 'packing')
@@ -77,6 +86,7 @@ class WarehouseShipmentController extends Controller
                     'status'          => 'shipped',
                     'tracking_number' => $v['tracking_number'],
                     'carrier'         => $v['carrier'],
+                    'shopee_order_ref' => $chan === 'shopee' ? $v['shopee_order_ref'] : null,
                     'shipped_by'      => Auth::id(),
                     'shipped_at'      => now(),
                 ]);
@@ -84,7 +94,7 @@ class WarehouseShipmentController extends Controller
             if ($updated > 0) {
                 // Barang di loker ikut ditandai terkirim
                 DB::table('warehouse_holds')
-                    ->whereIn('order_item_id', function ($q) use ($id) {
+                    ->whereIn('order_item_id', function ($q) use($id) {
                         $q->select('order_item_id')
                           ->from('shipment_items')
                           ->where('shipment_id', $id);

@@ -21,7 +21,7 @@ class ShipmentController extends Controller
             ->get();
 
         $items = DB::table('shipment_items as si')
-            ->join('order_items as oi', 'oi.order_item_id', '=', 'si.order_item_id')
+            ->join('order_items as oi', 'oi.order_item_id', '=','si.order_item_id')
             ->join('products as p', 'p.product_id', '=', 'oi.product_id')
             ->whereIn('si.shipment_id', $shipments->pluck('shipment_id'))
             ->get([
@@ -47,6 +47,7 @@ class ShipmentController extends Controller
             'address'          => 'required|string|max:200',
             'city'             => 'required|string|max:80',
             'country'          => 'nullable|string|max:50',
+            'channel'          => 'nullable|in:mandiri,shopee',
         ]);
 
         $ids = array_values(array_unique(array_map('intval', $v['order_item_ids'])));
@@ -75,10 +76,14 @@ class ShipmentController extends Controller
                 ], 422);
             }
 
+            // Channel: mandiri (ongkir flat) atau shopee (ongkir 0, dibayar di Shopee)
+            $channel  = $v['channel'] ?? 'mandiri';
+            $shipCost = $channel === 'shopee' ? 0 : self::FLAT_SHIPPING;
+
             // Kode klaim unik, dibuat backend
             do {
                 $code = 'USN-' . strtoupper(Str::random(5));
-            } while (DB::table('shipments')->where('claim_code', $code)->exists());
+            } while (DB::table('shipments')->where('claim_code',$code)->exists());
 
             $shipmentId = DB::table('shipments')->insertGetId([
                 'user_id'       => $userId,
@@ -86,8 +91,8 @@ class ShipmentController extends Controller
                 'address'       => $v['address'],
                 'city'          => $v['city'],
                 'country'       => $v['country'] ?? 'Indonesia',
-                'shipping_cost' => self::FLAT_SHIPPING,
-                'channel'       => 'mandiri',
+                'shipping_cost' => $shipCost,
+                'channel'       => $channel,
                 'status'        => 'requested',
             ], 'shipment_id');
 
@@ -112,7 +117,8 @@ class ShipmentController extends Controller
                 'data'    => [
                     'shipment_id'   => $shipmentId,
                     'claim_code'    => $code,
-                    'shipping_cost' => self::FLAT_SHIPPING,
+                    'shipping_cost' => $shipCost,
+                    'channel'       => $channel,
                     'status'        => 'requested',
                 ],
             ], 201);
