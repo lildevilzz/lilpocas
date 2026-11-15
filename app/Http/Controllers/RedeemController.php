@@ -9,7 +9,6 @@ use Illuminate\Support\Str;
 
 class RedeemController extends Controller
 {
-    // GET /api/points -> saldo, riwayat poin, dan daftar reward milik buyer yang login
     public function index()
     {
         $uid = Auth::id();
@@ -39,7 +38,6 @@ class RedeemController extends Controller
         ]);
     }
 
-    // POST /api/redeem -> tukar poin dengan 1 reward
     public function store(Request $request)
     {
         $data = $request->validate([
@@ -52,7 +50,6 @@ class RedeemController extends Controller
 
         try {
             $res = DB::transaction(function () use ($uid, $data) {
-                // kunci baris user supaya dua tukar bersamaan diproses berurutan
                 $user = DB::table('users')->where('user_id', $uid)->lockForUpdate()->first();
                 $reward = DB::table('rewards')->where('reward_id', $data['reward_id'])->lockForUpdate()->first();
 

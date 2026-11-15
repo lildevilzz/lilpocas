@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\DB;
 
 class BuyerPointController extends Controller
 {
-    // GET /api/my-points -> saldo poin buyer yang login (dari view v_user_points)
     public function index()
     {
         $row = DB::table('v_user_points')

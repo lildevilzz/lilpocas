@@ -9,14 +9,8 @@ use Illuminate\Support\Facades\DB;
 
 class BuyerPaymentController extends Controller
 {
-    // Batas waktu upload ulang (jam) -- samakan dengan AdminPaymentRejectController
     private const REUPLOAD_HOURS = 2;
-
-    // Jeda tunggu (menit) sejak ditolak sebelum boleh upload ulang -- samakan dengan AdminPaymentRejectController
     private const REUPLOAD_DELAY_MINUTES = 30;
-
-    // POST /api/orders/{id}/reupload  (form-data: proof)
-    // Buyer upload ulang bukti bayar yang ditolak: failed -> verifying
     public function reupload(Request $request, $id)
     {
         $request->validate([

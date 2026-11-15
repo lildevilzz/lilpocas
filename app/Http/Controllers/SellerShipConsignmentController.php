@@ -7,9 +7,6 @@ use Illuminate\Support\Facades\DB;
 
 class SellerShipConsignmentController extends Controller
 {
-    // POST /api/seller/consignments/{id}/ship
-    // Seller menandai barang titipannya sudah dikirim ke gudang.
-    // approved -> in_transit (hanya milik sendiri)
     public function ship($id)
     {
         $row = DB::table('consignments')

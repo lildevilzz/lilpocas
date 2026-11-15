@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\DB;
 
 class AdminConsignmentController extends Controller
 {
-    // GET /api/admin/consignments?status=pending (default pending)
     public function index(Request $request)
     {
         $status = $request->query('status', 'pending');
@@ -41,13 +40,11 @@ class AdminConsignmentController extends Controller
         return response()->json(['status' => 'success', 'data' => $rows]);
     }
 
-    // POST /api/admin/consignments/{id}/approve
     public function approve($id)
     {
         return $this->decide($id, 'approved', 'Pengajuan disetujui.');
     }
 
-    // POST /api/admin/consignments/{id}/reject
     public function reject($id)
     {
         return $this->decide($id, 'rejected', 'Pengajuan ditolak.');

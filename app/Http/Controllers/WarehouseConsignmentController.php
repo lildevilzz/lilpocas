@@ -7,8 +7,6 @@ use Illuminate\Support\Facades\DB;
 
 class WarehouseConsignmentController extends Controller
 {
-    // GET /api/warehouse/consignments?status=in_transit
-    // Daftar titipan untuk gudang (default: yang sedang dalam perjalanan)
     public function index(Request $request)
     {
         $status = $request->query('status', 'in_transit');
@@ -40,9 +38,7 @@ class WarehouseConsignmentController extends Controller
 
         return response()->json(['status' => 'success', 'data' => $rows]);
     }
-
-    // POST /api/warehouse/consignments/{id}/receive
-    // Gudang menerima & mengecek barang: in_transit -> listed, produk tayang.
+    
     public function receive($id)
     {
         return DB::transaction(function () use ($id) {

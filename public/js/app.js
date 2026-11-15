@@ -378,32 +378,6 @@ V.locker=function(){
  '<div class="kv"><span>Paket diproses</span><b>'+ships.length+" paket</b></div></div></div></div>";
 };
 
-V.lockerOld=function(){
- var rows="";
- holds.forEach(function(h,i){
-  var label,meta,st;
-  if(h.kind==="gift"){var r=REWARDS.find(function(x){return x.id===h.rid});label=r?r.name:"Freebie";meta="freebie · masuk gudang "+h.at;st=h.st==="stored"?"Siap kirim":"In transit"}
-  else{var c=CARDS.find(function(x){return x.id===h.c});if(!c)return;label=c.m+" · "+c.era;meta=code(c)+" · masuk gudang "+h.at+(h.st==="in_transit"?" · sedang dalam perjalanan":"");st=h.st==="stored"?"Siap kirim":"In transit"}
-  rows+='<div class="item" style="'+(h.st!=="stored"?"opacity:.6":"")+'">'+
-   (h.st==="stored"?'<span class="pick '+(h.picked?"on":"")+'" data-pickhold="'+i+'"></span>':'<span style="width:19px;flex:none"></span>')+
-   '<div class="ith">'+(h.kind==="gift"?"GFT":"img")+'</div>'+
-   '<div class="grow"><div class="mname">'+label+'</div><div class="mono">'+meta+'</div></div>'+
-   '<span class="tag" style="'+(h.st==="stored"?"":"background:var(--card);border:.5px solid var(--line)")+'">'+st+"</span></div>";
- });
- if(!rows)rows='<div class="empty">Belum ada barang.</div>';
- var shipsHtml=ships.map(function(s){var steps=s.steps.map(function(t){return '<div class="step"><span class="sdot '+(t[2]?"on":"")+'"></span><div><div class="st">'+t[0]+'</div><div class="ss">'+t[1]+"</div></div></div>"}).join("");return '<div class="panel pad" style="margin-bottom:12px"><div class="kv" style="padding-top:0"><span style="font-weight:700;color:var(--ink)">Paket #'+s.code+"</span><b>"+s.cards.length+' barang</b></div><div class="steps">'+steps+"</div></div>"}).join("")||'<div class="empty">Belum ada paket.</div>';
- var nPick=pickedHolds().length+pickedGifts().length;
- return '<div class="pagehead"><h1>Gudang</h1><span class="c">'+holds.length+' barang</span><span class="spacer"></span>'+
- '<button type="button" class="btn link sm" id="allh">Pilih semua siap kirim</button></div>'+
- '<div class="split"><div><h2>Barang kamu</h2>'+rows+
- '<div class="rowbtns" style="margin:14px 0 24px"><button type="button" class="btn ghost" data-wait>Tunggu barang lain</button>'+
- '<button type="button" class="btn" id="shipPick" '+(nPick?"":"disabled")+">Checkout terpilih ("+nPick+")</button></div>"+
- "<h2>Paket kamu</h2>"+shipsHtml+'</div>'+
- '<div class="stick"><div class="pink-panel"><h2>Cara kerja gudang</h2><div class="ss" style="margin-bottom:10px">Centang barang yang mau dikirim. Yang gak dicentang tetap aman — maksimal 30 hari.</div>'+
- '<div class="kv"><span>Siap kirim</span><b>'+holds.filter(function(h){return h.st==="stored"}).length+" barang</b></div>"+
- '<div class="kv"><span>In transit</span><b>'+holds.filter(function(h){return h.st==="in_transit"}).length+" barang</b></div></div></div></div>";
-};
-
 /* ===== PESANAN SAYA + UPLOAD ULANG ===== */
 var REUP_ID=0;
 function loadMyOrders(){
@@ -449,8 +423,7 @@ V.me=function(){loadMyOrders();
  '<div class="menu" data-go="req">'+I.shield+'<span style="margin-left:12px">Ajukan Request (WTB)</span></div>'+
 '<div class="menu" data-sellerbtn>'+I.store+'<span style="margin-left:12px">Jadi Seller / Seller Center</span><span class="spacer"></span><span class="ss">'+sellerStatusText()+'</span></div>'+
  '<a class="menu" href="'+WA+'" target="_blank">'+I.wa+'<span style="margin-left:12px">Hubungi Admin (WhatsApp)</span><span class="spacer"></span><span class="ss">›</span></a></div>'+
- '<div class="panel pad"><h2>Kode Klaim Kamu</h2><div class="mono" style="font-size:14px;color:var(--ink)">'+CLAIM+'</div><p class="fine" style="margin:8px 0 0">Dipakai buat cocok-cocokan paket di gudang. Dari username kamu.</p></div>';
-};
+ '<div class="panel pad"><h2>Kode Klaim Paket</h2><p class="fine" style="margin:0">Kode klaim dibuat otomatis tiap kamu minta kirim. Lihat di menu Gudang, bagian Paket kamu.</p></div>';};
 
 V.req=function(){
  return '<button type="button" class="back" data-go="me" aria-label="Kembali">'+I.backIco+"</button><div class=\"pagehead\"><h1>Ajukan Request</h1><span class=\"c\">Want To Buy (WTB)</span></div>"+
@@ -597,63 +570,9 @@ function bindQris(){
   }
   pay.status="verifying";toast("Bukti terkirim — menunggu verifikasi Admin");render();
  };
-var sim=null;
- if(sim)sim.onclick=async function(){
-  /* demo: tiru admin verifikasi di server (memicu trigger poin & gudang) */
-  if(pay.orderId){
-   try{
-    var vr=await fetch("/api/orders/"+pay.orderId+"/mock-verify",{method:"POST",headers:{"Accept":"application/json"}});
-    var vo=await vr.json().catch(function(){return{}});
-    if(!vr.ok){toast(vo.message||"Verifikasi gagal");return}
-   }catch(err){toast("Error: "+err.message);return}
-  }
-  pay.status="paid";
-  var ctx=window._checkoutCtx||{pc:[],ph:[],pg:[]};
-  var p=Math.floor(needPay/1000);
-  if(p>0)ledger.push({d:"Order #PC-"+ORDER,n:p});
-  ctx.pc.forEach(function(c){for(var q=0;q<c.qty;q++)holds.push({id:Date.now()+Math.random(),kind:"pc",c:c.pid,st:"stored",at:"hari ini",picked:false})});
-  ctx.ph.forEach(function(h){h.picked=false;h.st="shipped"});
-  ctx.pg.forEach(function(h){h.picked=false;h.st="shipped"});
-  if(ctx.pc.length){cart=cart.filter(function(c){return !c.picked})}
-  saveUserData();
-  pay={status:"pending",proof:null};
-  loadCatalogFromAPI(); /* stok baru dari database */
-  toast("Paid! Poin +"+p+" · barang & freebie masuk gudang");
-  go("locker");
- };
 }
 
-function openShipSheetLama(){
- var ids=pickedHolds().map(function(h){return h.oi}).filter(Boolean);
- if(!ids.length){toast("Pilih dulu barangnya");return}
- var s=session()||{};
- openSheet(
-  '<div style="font-weight:800;font-size:19px;margin-bottom:4px">Minta kirim ('+ids.length+' barang)</div>'+
-  '<div class="ss" style="margin-bottom:12px">Ongkir tetap Rp20.000, dicatat di paketmu.</div>'+
-  '<div class="field"><label class="l">Alamat lengkap</label><input class="f" id="shAddr" maxlength="200" placeholder="Jalan, nomor, kecamatan"></div>'+
-  '<div class="field"><label class="l">Kota</label><input class="f" id="shCity" maxlength="80" value="'+escHtml(s.city||"")+'" placeholder="mis. Medan"></div>'+
-  '<div style="height:8px"></div><button type="button" class="btn full" id="shipGo">Kirim permintaan</button>'
- );
- var go1=$("shipGo");
- go1.onclick=async function(){
-  var addr=($("shAddr").value||"").trim(),city=($("shCity").value||"").trim();
-  if(!addr||!city){toast("Alamat dan kota wajib diisi");return}
-  go1.disabled=true;
-  try{
-   var res=await fetch("/api/shipments",{method:"POST",headers:{"Accept":"application/json","Content-Type":"application/json"},body:JSON.stringify({order_item_ids:ids,address:addr,city:city,country:"Indonesia"})});
-   var out=await res.json().catch(function(){return{}});
-   if(res.status===401){closeSheet();toast("Sesi habis, silakan login ulang");return}
-   if(!res.ok){toast(out.message||"Permintaan gagal");go1.disabled=false;return}
-   closeSheet();
-   toast("Permintaan kirim terkirim, kode "+out.data.claim_code);
-   loadLockerFromAPI();
-  }catch(err){
-   toast("Error: "+err.message);go1.disabled=false;
-  }
- };
-}
-
-/* ===== KIRIM LEWAT SHOPEE (menggantikan openShipSheet di atas) ===== */
+/* ===== KIRIM LEWAT SHOPEE ===== */
 function shopeeInfo(code){
  openSheet(
   '<div style="font-weight:800;font-size:19px;margin-bottom:4px">Satu langkah lagi di Shopee</div>'+

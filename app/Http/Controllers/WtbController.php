@@ -9,7 +9,6 @@ use Illuminate\Support\Str;
 
 class WtbController extends Controller
 {
-    // POST /api/wtb -> buyer kirim request WTB (status otomatis 'open')
     public function store(Request $request)
     {
         $data = $request->validate([
@@ -32,7 +31,6 @@ class WtbController extends Controller
             ], 422);
         }
 
-        // member_id boleh kosong (mis. OT7 tidak ada di tabel members)
         $memberId = $member !== ''
             ? DB::table('members')->where('stage_name', $member)->value('member_id')
             : null;
@@ -55,7 +53,6 @@ class WtbController extends Controller
         ], 201);
     }
 
-    // GET /api/wtb -> daftar request milik buyer yang login
     public function index()
     {
         $rows = DB::table('buy_requests')
@@ -66,7 +63,6 @@ class WtbController extends Controller
         return response()->json(['status' => 'success', 'data' => $rows]);
     }
 
-    // GET /api/admin/wtb -> semua request (khusus admin)
     public function adminIndex()
     {
         $rows = DB::table('buy_requests as b')

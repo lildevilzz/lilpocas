@@ -6,7 +6,6 @@ use Illuminate\Support\Facades\DB;
 
 class MasterDataController extends Controller
 {
-    // Daftar master data untuk form ajukan titipan (hanya baca)
     public function index()
     {
         $members = DB::table('members')

@@ -13,39 +13,41 @@ Route::get('/user', function (Request $request) {
 })->middleware('auth:sanctum');
 
 Route::get('/health', function () {
-       DB::connection()->getPdo();
-       return response()->json([
-           'status'   => 'ok',
-           'database' => 'connected',
-       ]);
-   });
+    DB::connection()->getPdo();
+    return response()->json([
+        'status'   => 'ok',
+        'database' => 'connected',
+    ]);
+});
 
 Route::get('/test-admin', function () {
     return response()->json([
         'status' => 'success',
         'message' => 'Anda memiliki akses sebagai admin.'
     ]);
-    })->middleware([
-        \Illuminate\Session\Middleware\StartSession::class,
-        'role:3'
-    ]);
+})->middleware([
+    \Illuminate\Session\Middleware\StartSession::class,
+    'role:3'
+]);
 
-   Route::get('/products', [ProductController::class, 'index']);
-   Route::get('/products/{id}', [ProductController::class, 'show']);
-      Route::middleware('role:3')->group(function () {
-       Route::post('/products', [ProductController::class, 'store']);
-       Route::put('/products/{id}', [ProductController::class, 'update']);
-       Route::delete('/products/{id}', [ProductController::class, 'destroy']);
-   });
+Route::get('/products', [ProductController::class, 'index']);
+Route::get('/products/{id}', [ProductController::class, 'show']);
+Route::middleware('role:3')->group(function () {
+    Route::post('/products', [ProductController::class, 'store']);
+    Route::put('/products/{id}', [ProductController::class, 'update']);
+    Route::delete('/products/{id}', [ProductController::class, 'destroy']);
+});
 
-   Route::post('/register', [AuthController::class, 'register']);
-   Route::post('/login', [AuthController::class, 'login'])
+Route::post('/register', [AuthController::class, 'register']);
+Route::post('/login', [AuthController::class, 'login'])
     ->middleware(\Illuminate\Session\Middleware\StartSession::class);
-   Route::post('/logout', [AuthController::class, 'logout'])
+Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware(\Illuminate\Session\Middleware\StartSession::class);
-   Route::middleware([\Illuminate\Session\Middleware\StartSession::class,
+
+Route::middleware([
+    \Illuminate\Session\Middleware\StartSession::class,
     'auth',
-    ])->group(function () {
+])->group(function () {
     Route::get('/wishlist', [\App\Http\Controllers\WishlistController::class, 'index']);
     Route::post('/wishlist', [\App\Http\Controllers\WishlistController::class, 'store']);
     Route::post('/wishlist/{product_id}/save', [\App\Http\Controllers\WishlistController::class, 'save']);
@@ -57,11 +59,6 @@ Route::get('/test-admin', function () {
         Route::post('/orders/{id}/reupload', [\App\Http\Controllers\BuyerPaymentController::class, 'reupload']);
         Route::get('/shipments', [\App\Http\Controllers\ShipmentController::class, 'index']);
         Route::post('/shipments', [\App\Http\Controllers\ShipmentController::class, 'store']);
-            Route::middleware('role:1,2')->group(function () {
-        Route::post('/checkout', [CheckoutController::class, 'store']);
-        Route::post('/orders/{id}/reupload', [\App\Http\Controllers\BuyerPaymentController::class, 'reupload']);
-        Route::get('/shipments', [\App\Http\Controllers\ShipmentController::class, 'index']);
-        Route::post('/shipments', [\App\Http\Controllers\ShipmentController::class, 'store']);
         Route::get('/my-items', [\App\Http\Controllers\BuyerItemController::class, 'index']);
         Route::get('/my-points', [\App\Http\Controllers\BuyerPointController::class, 'index']);
         Route::get('/my-orders', [\App\Http\Controllers\BuyerOrderController::class, 'index']);
@@ -69,7 +66,6 @@ Route::get('/test-admin', function () {
         Route::post('/wtb', [\App\Http\Controllers\WtbController::class, 'store']);
         Route::get('/points', [\App\Http\Controllers\RedeemController::class, 'index']);
         Route::post('/redeem', [\App\Http\Controllers\RedeemController::class, 'store']);
-    });
     });
 });
 
@@ -113,7 +109,7 @@ Route::middleware('role:3')->prefix('admin')->group(function () {
         return response()->json(DB::table('v_consigner_settlement')->get());
     });
 
-        Route::get('/reports/sales-summary', function (\Illuminate\Http\Request $request) {
+    Route::get('/reports/sales-summary', function (\Illuminate\Http\Request $request) {
         $from = $request->query('from');
         $to = $request->query('to');
         if (($from && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) || ($to && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $to))) {

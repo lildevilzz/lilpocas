@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\DB;
 
 class WishlistController extends Controller
 {
-    // GET /api/wishlist  -> wishlist milik user yang login
     public function index()
     {
         $rows = DB::table('wishlist as w')
@@ -29,7 +28,6 @@ class WishlistController extends Controller
         return response()->json(['status' => 'success', 'data' => $rows]);
     }
 
-    // POST /api/wishlist  body: {product_id}
     public function store(Request $request)
     {
         $request->validate([
@@ -70,7 +68,6 @@ class WishlistController extends Controller
         ], 201);
     }
 
-    // POST /api/wishlist/{product_id}/save  body: {amount} (default 10000)
     public function save(Request $request, $productId)
     {
         $request->validate([
@@ -123,7 +120,6 @@ class WishlistController extends Controller
         ]);
     }
 
-    // DELETE /api/wishlist/{product_id}
     public function destroy($productId)
     {
         $deleted = DB::table('wishlist')

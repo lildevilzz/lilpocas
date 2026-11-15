@@ -8,8 +8,6 @@ use Illuminate\Support\Facades\DB;
 
 class WarehouseShipmentController extends Controller
 {
-    // GET /api/warehouse/shipments?status=requested
-    // Daftar kiriman buyer untuk gudang
     public function index(Request $request)
     {
         $status = $request->query('status', 'requested');
@@ -49,7 +47,6 @@ class WarehouseShipmentController extends Controller
         return response()->json(['status' => 'success', 'data' => $data->values()]);
     }
 
-    // POST /api/warehouse/shipments/{id}/pack  : requested -> packing
     public function pack($id)
     {
         $updated = DB::table('shipments')
@@ -61,7 +58,6 @@ class WarehouseShipmentController extends Controller
             'Kiriman ini tidak sedang menunggu packing.');
     }
 
-    // POST /api/warehouse/shipments/{id}/ship  : packing -> shipped (input resi kurir)
     public function ship(Request $request, $id)
     {
         $v = $request->validate([
@@ -92,7 +88,6 @@ class WarehouseShipmentController extends Controller
                 ]);
 
             if ($updated > 0) {
-                // Barang di loker ikut ditandai terkirim
                 DB::table('warehouse_holds')
                     ->whereIn('order_item_id', function ($q) use($id) {
                         $q->select('order_item_id')
@@ -107,7 +102,6 @@ class WarehouseShipmentController extends Controller
         });
     }
 
-    // POST /api/warehouse/shipments/{id}/deliver  : shipped -> delivered
     public function deliver($id)
     {
         $updated = DB::table('shipments')
@@ -119,7 +113,6 @@ class WarehouseShipmentController extends Controller
             'Kiriman ini belum dalam status dikirim.');
     }
 
-    // Balasan seragam: 404 kalau tidak ada, 422 kalau status tidak cocok
     private function result($id, $updated, $okMsg, $badMsg)
     {
         if ($updated > 0) {

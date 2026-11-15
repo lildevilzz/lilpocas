@@ -7,15 +7,8 @@ use Illuminate\Support\Facades\DB;
 
 class AdminPaymentRejectController extends Controller
 {
-    // Batas waktu buyer upload ulang (jam) -- samakan dengan BuyerPaymentController
     private const REUPLOAD_HOURS = 2;
-
-    // Jeda tunggu (menit) sejak ditolak sebelum boleh upload ulang -- samakan dengan BuyerPaymentController
     private const REUPLOAD_DELAY_MINUTES = 30;
-
-    // POST /api/admin/payments/{id}/reject
-    // Admin menolak bukti bayar: verifying -> failed. Buyer boleh upload ulang
-    // setelah jeda REUPLOAD_DELAY_MINUTES dan sebelum batas REUPLOAD_HOURS.
     public function reject($id)
     {
         return DB::transaction(function () use ($id) {
@@ -50,7 +43,7 @@ class AdminPaymentRejectController extends Controller
 
             return response()->json([
                 'status'  => 'success',
-                'message' => 'Bukti bayar ditolak. Buyer bisa upload ulang mulai pukul ' . $openAt
+                'message' => 'Bukti bayar ditolak. Upload ulang mulai pukul ' . $openAt
                              . ' (jeda ' . self::REUPLOAD_DELAY_MINUTES . ' menit) sampai '
                              . self::REUPLOAD_HOURS . ' jam sejak ditolak.'
             ]);

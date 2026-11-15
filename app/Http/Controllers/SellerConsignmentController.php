@@ -9,10 +9,7 @@ use Illuminate\Support\Str;
 
 class SellerConsignmentController extends Controller
 {
-    // Fee konsinyasi per barang (ditanggung buyer)
     private const FEE = 5000;
-
-    // GET /api/seller/consignments -> pengajuan milik seller yang login
     public function index()
     {
         $rows = DB::table('consignments as c')
@@ -49,7 +46,6 @@ class SellerConsignmentController extends Controller
         return response()->json(['status' => 'success', 'data' => $rows]);
     }
 
-    // POST /api/seller/consignments -> ajukan barang titipan baru (1 pengajuan = 1 barang)
     public function store(Request $request)
     {
         $v = $request->validate([
@@ -75,7 +71,6 @@ class SellerConsignmentController extends Controller
         }
 
         $result = DB::transaction(function () use ($v, $agreed, $price, $imagePath) {
-            // Kode produk unik (dibuat backend)
             do {
                 $code = 'CS-' . strtoupper(Str::random(8));
             } while (DB::table('products')->where('product_code', $code)->exists());
@@ -91,10 +86,10 @@ class SellerConsignmentController extends Controller
                 'origin_country'  => $v['origin_country'],
                 'condition_grade' => $v['condition_grade'],
                 'price'           => $price,
-                'stock'           => 1, // satu konsinyasi = satu barang
+                'stock'           => 1, 
                 'description'     => $v['description'] ?? null,
                 'image_url'       => $imagePath,
-                'is_active'       => false, // belum tayang sampai disetujui & masuk gudang
+                'is_active'       => false, 
             ], 'product_id');
 
             $consignmentId = DB::table('consignments')->insertGetId([

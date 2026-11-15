@@ -137,21 +137,8 @@ V.stk=function(){
 };
 
 function outText(s){return (s.items||[]).map(function(i){return esc(i.product_name)+(i.qty>1?" ×"+i.qty:"")}).join(", ")}
-V.out=function(){
- var rows=OUT.map(function(s){
-  var btn="";
-  if(s.status==="requested")btn='<button type="button" class="btn sm" data-pack="'+s.shipment_id+'">Mulai packing</button>';
-  else if(s.status==="packing")btn='<button type="button" class="btn sm" data-shipsheet="'+s.shipment_id+'">Input resi &amp; kirim</button>';
-  else if(s.status==="shipped")btn='<button type="button" class="btn sm" data-deliver="'+s.shipment_id+'">Tandai sampai</button>';
-  var track=s.tracking_number?'<div class="mono" style="margin-top:3px">'+esc(s.carrier||"")+' · '+esc(s.tracking_number)+'</div>':"";
-  return '<div class="srow"><div class="ith">OUT</div><div class="grow"><div class="mname">'+esc(s.claim_code)+' · @'+esc(s.username)+'</div><div class="ss">'+outText(s)+'</div><div class="ss">'+esc(s.address||"")+', '+esc(s.city||"")+'</div>'+track+(btn?'<div class="rowbtns" style="margin-top:9px">'+btn+'</div>':"")+'</div>'+
-  '<div class="rcol"><div class="price">'+rp(s.shipping_cost)+'</div><span class="chip ink">'+esc(s.status)+'</span></div></div>';
- }).join("")||emptyBox("Tidak ada kiriman di status ini.");
- return head("Kiriman keluar",OUT.length+" kiriman")+
- seg("out",[["requested","Diminta"],["packing","Packing"],["shipped","Dikirim"],["delivered","Sampai"]])+rows;
-};
 
-/* ===== KIRIMAN SHOPEE (menggantikan V.out, openShip, doShip di atas) ===== */
+/* ===== KIRIMAN (mandiri + Shopee) ===== */
 V.out=function(){
  var rows=OUT.map(function(s){
   var btn="";
@@ -200,22 +187,6 @@ function shipAct(id,path){
  api("/api/warehouse/shipments/"+id+"/"+path,"POST").then(function(x){
   toast(x.j.message||(x.ok?"Berhasil":"Gagal"));
   if(x.ok)refreshAll();
- }).catch(function(){toast("Gagal terhubung ke server")});
-}
-function openShipLama(id){
- var opts=CARRIERS.map(function(c){return '<option>'+esc(c)+'</option>'}).join("");
- openSheet('<div style="font-weight:800;font-size:19px;margin-bottom:10px">Kirim paket</div>'+
-  '<div class="field"><label class="l">Kurir</label><select class="f" id="wsCarrier">'+opts+'</select></div>'+
-  '<div class="field"><label class="l">No. resi kurir *</label><input class="f" id="wsTrack" placeholder="mis. JX0099887766" autocomplete="off"></div>'+
-  '<button type="button" class="btn full" data-doship="'+id+'" style="margin-bottom:8px">Tandai sudah dikirim</button>'+
-  '<button type="button" class="btn ghost full" data-sheet-close>Batal</button>');
-}
-function doShipLama(id){
- var tr=($("wsTrack").value||"").trim(),ca=$("wsCarrier").value;
- if(tr.length<5){$("wsTrack").classList.add("err");toast("Resi minimal 5 karakter");return}
- api("/api/warehouse/shipments/"+id+"/ship","POST",{tracking_number:tr,carrier:ca}).then(function(x){
-  if(!x.ok){toast((x.j&&x.j.message)||"Gagal menandai terkirim");return}
-  closeSheet();toast(x.j.message||"Berhasil");refreshAll();
  }).catch(function(){toast("Gagal terhubung ke server")});
 }
 function doLogout(){

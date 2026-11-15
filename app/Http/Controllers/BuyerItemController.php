@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\DB;
 
 class BuyerItemController extends Controller
 {
-    // GET /api/my-items -> barang milik buyer yang sudah lunas tapi belum masuk kiriman
     public function index()
     {
         $rows = DB::table('order_items as oi')

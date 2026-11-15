@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\DB;
 
 class AdminPaymentController extends Controller
 {
-    // GET /api/admin/payments : daftar bukti yang menunggu verifikasi
     public function index()
     {
         $payments = DB::table('payments as p')
@@ -42,7 +41,6 @@ class AdminPaymentController extends Controller
         ]);
     }
 
-    // POST /api/admin/payments/{id}/approve : admin menyetujui bukti
     public function approve($id)
     {
         $adminId = Auth::id();
@@ -62,8 +60,6 @@ class AdminPaymentController extends Controller
                     throw new \DomainException('Pembayaran ini tidak sedang menunggu verifikasi.');
                 }
 
-                // trigger trg_payment_paid jalan di sini (poin + warehouse_holds
-                // + semua konsinyasi di order jadi awaiting_ship)
                 DB::table('payments')
                     ->where('payment_id', $id)
                     ->update([
@@ -77,7 +73,6 @@ class AdminPaymentController extends Controller
                     ->where('order_id', $payment->order_id)
                     ->update(['status' => 'paid']);
 
-                // BARU: aturan sold & settled untuk barang titipan
                 $consignItems = DB::table('order_items')
                     ->where('order_id', $payment->order_id)
                     ->whereNotNull('consignment_id')
@@ -89,7 +84,6 @@ class AdminPaymentController extends Controller
                         ->value('stock');
 
                     if ($stock === 0) {
-                        // Laku habis: uang cair otomatis, produk tidak tayang lagi
                         DB::table('consignments')
                             ->where('consignment_id', $ci->consignment_id)
                             ->where('status', 'awaiting_ship')
@@ -102,7 +96,6 @@ class AdminPaymentController extends Controller
                             ->where('product_id', $ci->product_id)
                             ->update(['is_active' => false]);
                     } else {
-                        // Stok masih sisa: tetap tayang
                         DB::table('consignments')
                             ->where('consignment_id', $ci->consignment_id)
                             ->where('status', 'awaiting_ship')

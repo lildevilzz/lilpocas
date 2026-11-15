@@ -9,10 +9,7 @@ use Illuminate\Support\Str;
 
 class ShipmentController extends Controller
 {
-    // Ongkir sementara (belum ada aturan resmi dari tim)
     private const FLAT_SHIPPING = 20000;
-
-    // GET /api/shipments -> daftar kiriman milik buyer yang login
     public function index()
     {
         $shipments = DB::table('shipments')
@@ -38,7 +35,6 @@ class ShipmentController extends Controller
         return response()->json(['status' => 'success', 'data' => $data->values()]);
     }
 
-    // POST /api/shipments -> buyer minta barangnya dikirim
     public function store(Request $request)
     {
         $v = $request->validate([
@@ -54,8 +50,6 @@ class ShipmentController extends Controller
         $userId = Auth::id();
 
         return DB::transaction(function () use ($v, $ids, $userId) {
-            // Barang yang boleh dikirim: milik sendiri, order sudah paid,
-            // belum masuk kiriman lain, dan (kalau ada di loker) statusnya masih held
             $items = DB::table('order_items as oi')
                 ->join('orders as o', 'o.order_id', '=', 'oi.order_id')
                 ->leftJoin('warehouse_holds as h', 'h.order_item_id', '=', 'oi.order_item_id')
@@ -76,11 +70,9 @@ class ShipmentController extends Controller
                 ], 422);
             }
 
-            // Channel: mandiri (ongkir flat) atau shopee (ongkir 0, dibayar di Shopee)
             $channel  = $v['channel'] ?? 'mandiri';
             $shipCost = $channel === 'shopee' ? 0 : self::FLAT_SHIPPING;
 
-            // Kode klaim unik, dibuat backend
             do {
                 $code = 'USN-' . strtoupper(Str::random(5));
             } while (DB::table('shipments')->where('claim_code',$code)->exists());
@@ -103,7 +95,6 @@ class ShipmentController extends Controller
                 ]);
             }
 
-            // Barang di loker dilepas untuk dikirim
             $holdIds = $items->pluck('hold_id')->filter()->values();
             if ($holdIds->count() > 0) {
                 DB::table('warehouse_holds')

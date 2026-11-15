@@ -8,11 +8,8 @@ use Illuminate\Support\Facades\DB;
 
 class BuyerOrderController extends Controller
 {
-    // Samakan dengan BuyerPaymentController
     private const REUPLOAD_HOURS = 2;
     private const REUPLOAD_DELAY_MINUTES = 30;
-
-    // GET /api/my-orders -> order milik buyer yang login (terbaru dulu)
     public function index()
     {
         $orders = DB::table('orders')
