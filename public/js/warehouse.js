@@ -26,6 +26,7 @@ function api(url,method,body){
 /* ===== STATE ===== */
 var INB=[],STK=[],OUT=[],NREQ=0;
 var cur="dash",hdr=$("hdr"),app=$("app"),tabbar=$("tabbar");
+hdr.style.cssText="position:sticky;top:0;z-index:40";
 var SS={out:"requested"};
 var CARRIERS=["JNE","J&T","SiCepat","Pos Indonesia","AnterAja","Lainnya"];
 

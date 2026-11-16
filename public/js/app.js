@@ -82,6 +82,7 @@ var sum=function(){return pickedCart().reduce(function(a,c){var p=CARDS.find(fun
 var cartTotalQty=function(){return cart.reduce(function(a,c){return a+c.qty},0)};
 
 var app=$("app"),hdr=$("hdr"),tabbar=$("tabbar");
+hdr.style.cssText="position:sticky;top:0;z-index:40";
 var cur="landing",detailId=1;
 var F={m:new Set(),e:new Set(),o:new Set(),c:new Set(),t:"",p:"",av:false};
 var FDraft=null;
@@ -411,10 +412,10 @@ V.me=function(){loadMyOrders();
  var p=pts(),s=session();
  fetch("/api/my-points",{headers:{"Accept":"application/json"}}).then(function(r){return r.json()}).then(function(j){var el=document.getElementById("ptsNum");if(el&&j&&j.data){el.textContent=j.data.point_balance}}).catch(function(){});
  return '<div class="pagehead"><h1>Akun</h1></div>'+
- '<div class="pink-panel" style="display:flex;align-items:center;gap:13px;margin-bottom:14px">'+avWrap(USER,I.user,"width:56px;height:56px")+
- '<div style="flex:1"><h2 style="margin:0">'+USER+'</h2><div class="ss">'+((s&&s.full_name)?s.full_name+" · ":"")+"Verified ENGENE</div></div>"+
+ '<div class="pink-panel" style="display:flex;align-items:center;gap:16px;margin-bottom:14px;padding:24px 18px">'+avWrap(USER,I.user.replace(/width="\d+" height="\d+"/,'width="30" height="30"'),"width:72px;height:72px")+
+ '<div style="flex:1;min-width:0"><h2 style="margin:0;font-size:24px;line-height:1.15;word-break:break-word">'+USER+'</h2><div class="ss" style="font-size:13.5px;margin-top:3px">'+((s&&s.full_name)?s.full_name+" · ":"")+"Verified ENGENE</div></div>"+
  '<button type="button" class="btn ghost sm" data-logout>Log Out</button></div>'+
- '<div class="panel pad" style="margin-bottom:14px"><h2>Poin Kamu</h2><div style="display:flex;align-items:baseline;gap:8px"><span id="ptsNum" style="font-size:28px;font-weight:800">'+p+'</span><span class="ss">poin</span></div><div class="ss" style="margin-top:4px">Tiap Rp1.000 = 1 poin</div></div>'+
+ '<div class="panel pad" style="margin-bottom:14px"><h2>Poin Kamu</h2><div style="display:flex;align-items:baseline;gap:8px"><span id="ptsNum" style="font-size:22px;font-weight:800">'+p+'</span><span class="ss">poin</span></div><div class="ss" style="margin-top:4px">Tiap Rp1.000 = 1 poin</div></div>'+
  '<div class="panel pad" style="margin-bottom:14px"><h2>Pesanan Saya</h2><div id="myOrders" class="ss">Memuat pesanan...</div><input type="file" id="reupFile" accept="image/png,image/jpeg,image/webp" style="display:none"></div>'+
  '<div class="panel" style="margin-bottom:14px">'+
  '<div class="menu" data-go="wish">'+I.heart+'<span style="margin-left:12px">Wishlist &amp; Nabung</span><span class="spacer"></span><span class="ss">'+wish.size+' item</span></div>'+

@@ -201,7 +201,7 @@ V.dash=function(){
   pipe+='<div class="kv"><span><span class="chip '+ST[s].cls+'">'+ST[s].t+'</span></span><b>'+byStatus(s).length+' barang</b></div>';
  });
  return '<div class="pagehead"><h1>Halo, '+esc(SES.username)+'</h1><span class="c"></span></div>'+
- '<div class="statgrid stag" style="margin-bottom:12px">'+
+ '<div class="statgrid stag" style="margin-bottom:12px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px">'+
   stat("Nunggu ACC",byStatus("pending").length)+
   stat("Siap kirim & otw",byStatus("approved").length+byStatus("in_transit").length)+
   stat("Aman di gudang",byStatus("stored").length)+
@@ -372,7 +372,6 @@ V.profil=function(){
  '<div class="ss" style="margin-bottom:6px"><b>Anonim ke pembeli.</b> Username, bank, dan rekeningmu cuma dipakai internal — di katalog barangmu tayang sebagai konsinyasi LIL POCAS.</div>'+
  '<div class="ss"><b>Pencairan otomatis ke sini.</b> Dana titipan yang laku ditransfer ke rekening terdaftar, penuh sesuai harga kesepakatan.</div></div>'+
  '<div class="rowbtns"><button type="button" class="btn ghost" data-logout="1">Keluar dari akun</button><a class="btn wabtn" href="'+WA+'" target="_blank">'+I.wa+'Tanya Admin</a></div>'+
- '<p class="fine" style="text-align:center">Keluar di sini juga mengakhiri sesi di halaman buyer — akunnya emang satu.</p>'+
  '<div class="hand" style="text-align:center;margin-top:6px">data identitas & rekening tersimpan di browser ini</div>';
 };
 
@@ -586,6 +585,7 @@ document.addEventListener("input",function(e){
 
 /* ===== BOOT ===== */
 app=$("app");hdr=$("hdr");tabbar=$("tabbar");
+hdr.style.cssText="position:sticky;top:0;z-index:40";
 loadUsers();
 sesLoad();
 if(gate()){slLoad(function(){softRender()});cur="dash";loadMaster()}

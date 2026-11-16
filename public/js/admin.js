@@ -31,6 +31,7 @@ function api(url,method){
 /* ===== STATE ===== */
 var PAY=[],CON=[],NPEND=0,WTB=[];
 var cur="dash",hdr=$("hdr"),app=$("app"),tabbar=$("tabbar");
+hdr.style.cssText="position:sticky;top:0;z-index:40";
 var SS={con:"pending",per:"30"};var REP=null;var SUM=null;
 
 function isAdmin(){
