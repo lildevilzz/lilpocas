@@ -302,6 +302,8 @@ function card(it){
  }else{
   extra="laku "+it.soldAt+" · cair "+it.settledAt+" via transfer";
  }
+if(["pending","approved"].indexOf(it.status)>=0)btns+= '<button type="button" class="btn ghost sm" data-edit="'+it.id+'">Edit</button>';
+ if(it.status==="pending"||it.status==="rejected")btns+='<button type="button" class="btn ghost sm" data-del="'+it.id+'">Hapus</button>';
  var amt=(it.status==="sold"||it.status==="settled")?'<div class="amt">+'+rp(it.price)+'</div>':"";
  return '<div class="srow"><div class="ith" style="overflow:hidden;padding:0">'+(it.img?'<a href="/storage/'+encodeURI(it.img)+'" target="_blank" rel="noopener"><img src="/storage/'+encodeURI(it.img)+'" alt="foto" style="width:100%;height:100%;object-fit:cover;display:block"></a>':'foto')+'</div><div class="grow">'+
   '<div class="gname">'+esc(it.member)+" · "+esc(it.era)+'</div>'+
@@ -539,6 +541,73 @@ function doSaveRek(){
  toast(b?"Rekening tersimpan":"Rekening dikosongkan");softRender();
 }
 
+/* ===== EDIT & HAPUS TITIPAN ===== */
+function openEdit(id){
+ var it=cFind(id);if(!it)return;
+ var mSel=MD.members.map(function(m){return '<option value="'+m.member_id+'"'+(m.stage_name===it.member?' selected="selected"':'')+'>'+esc(m.stage_name)+'</option>'}).join("");
+ var eSel=MD.eras.map(function(e2){return '<option value="'+e2.era_id+'"'+(e2.era_name===it.era?' selected="selected"':'')+'>'+esc(e2.era_name)+'</option>'}).join("");
+ var oSel=ORGS.map(function(o){return '<option'+(o===it.org?' selected="selected"':'')+'>'+o+'</option>'}).join("");
+ var cSel=Object.keys(CL).map(function(k){return '<option value="'+k+'"'+(k===it.cond?' selected="selected"':'')+'>'+CL[k]+'</option>'}).join("");
+ openSheet('<h2 style="margin:2px 0 4px">Edit titipan</h2>'+
+ '<div class="ss" style="margin-bottom:10px">'+esc(it.code)+'</div>'+
+ '<div class="field"><label class="l">Nama produk *</label><input class="f" id="edName" value="'+esc(it.name)+'" autocomplete="off"></div>'+
+ '<div class="g2"><div class="field"><label class="l">Member</label><select class="f" id="edM">'+mSel+'</select></div>'+
+ '<div class="field"><label class="l">Era</label><select class="f" id="edEra">'+eSel+'</select></div></div>'+
+ '<div class="field"><label class="l">Versi / benefit *</label><input class="f" id="edVer" value="'+esc(it.ver)+'" autocomplete="off"></div>'+
+ '<div class="g2"><div class="field"><label class="l">Kondisi</label><select class="f" id="edCond">'+cSel+'</select></div>'+
+ '<div class="field"><label class="l">Negara rilis</label><select class="f" id="edOrg">'+oSel+'</select></div></div>'+
+ '<div class="field"><label class="l">Harga yang kamu mau terima (Rp) *</label><input class="f" id="edPrice" type="number" inputmode="numeric" value="'+it.price+'" autocomplete="off"></div>'+
+ '<div class="field"><label class="l">Ganti foto (boleh dikosongkan)</label><input class="f" id="edPhoto" type="file" accept="image/jpeg,image/png,image/webp"></div>'+
+ '<button type="button" class="btn full" data-doedit="'+it.id+'">Simpan perubahan</button>'+
+ '<button type="button" class="btn ghost full" data-sheet-close style="margin-top:8px">Batal</button>');
+}
+function doEdit(id){
+ var it=cFind(id);if(!it)return;
+ var name=$("edName").value.trim(),ver=$("edVer").value.trim(),price=parseInt($("edPrice").value,10)||0,bad=false;
+ [["edName",name],["edVer",ver]].forEach(function(p){var el=$(p[0]);if(!p[1]){el.classList.add("err");bad=true}else el.classList.remove("err")});
+ if(!(price>0)){$("edPrice").classList.add("err");bad=true}else $("edPrice").classList.remove("err");
+ if(bad){toast("Masih ada yang belum diisi");return}
+ var f=$("edPhoto").files&&$("edPhoto").files[0];
+ if(f&&f.size>5*1024*1024){toast("Fotonya kegedean, maksimal 5 MB");return}
+ var cat=1;
+ MD.categories.forEach(function(c){if(c.category_name==="Photocard")cat=c.category_id});
+ var fd=new FormData();
+ fd.append("_method","PUT");
+ fd.append("product_name",name);
+ fd.append("member_id",$("edM").value);
+ fd.append("era_id",$("edEra").value);
+ fd.append("category_id",cat);
+ fd.append("type",it.type);
+ fd.append("origin_country",$("edOrg").value);
+ fd.append("condition_grade",$("edCond").value);
+ fd.append("agreed_price",price);
+ fd.append("description",ver);
+ if(f)fd.append("photo",f);
+ fetch("/api/seller/consignments/"+id,{method:"POST",headers:{"Accept":"application/json"},body:fd})
+ .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})})
+ .then(function(x){
+  if(!x.ok){toast(x.j.message||"Gagal menyimpan, cek isian");return}
+  closeSheet();toast("Titipan diperbarui");
+  loadItems(function(){softRender()});
+ }).catch(function(){toast("Gagal terhubung ke server")});
+}
+function openDel(id){
+ var it=cFind(id);if(!it)return;
+ openSheet('<h2 style="margin:2px 0 4px">Hapus titipan?</h2>'+
+ '<div class="ss" style="margin-bottom:12px">'+esc(it.name)+' akan dihapus permanen.</div>'+
+ '<button type="button" class="btn full" data-dodel="'+it.id+'">Ya, hapus</button>'+
+ '<button type="button" class="btn ghost full" data-sheet-close style="margin-top:8px">Batal</button>');
+}
+function doDel(id){
+ fetch("/api/seller/consignments/"+id,{method:"DELETE",headers:{"Accept":"application/json"}})
+ .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})})
+ .then(function(x){
+  if(!x.ok){closeSheet();toast(x.j.message||"Gagal menghapus");return}
+  closeSheet();toast("Titipan dihapus");
+  loadItems(function(){softRender()});
+ }).catch(function(){toast("Gagal terhubung ke server")});
+}
+
 /* ===== EVENT WIRING ===== */
 document.addEventListener("click",function(e){
  var t=e.target,a;
@@ -561,6 +630,10 @@ document.addEventListener("click",function(e){
    if(t.hasAttribute("data-soon")){toast("Unofficial (merch) coming soon — sabar ya");return}
    if((a=t.getAttribute("data-tf"))){TF=a;softRender();return}
    if((a=t.getAttribute("data-resi"))){openResi(parseInt(a,10));return}
+   if((a=t.getAttribute("data-edit"))){openEdit(parseInt(a,10));return}
+   if((a=t.getAttribute("data-del"))){openDel(parseInt(a,10));return}
+   if((a=t.getAttribute("data-doedit"))){doEdit(parseInt(a,10));return}
+   if((a=t.getAttribute("data-dodel"))){doDel(parseInt(a,10));return}
    if((a=t.getAttribute("data-sim"))){simNext(parseInt(a,10));return}
    if((a=t.getAttribute("data-cancel"))){doCancel(parseInt(a,10));return}
    if(t.id==="doLogin"){doLogin();return}

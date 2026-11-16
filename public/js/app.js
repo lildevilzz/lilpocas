@@ -583,14 +583,24 @@ function shopeeInfo(code){
   '<button type="button" class="btn ghost full" data-sheet-close>Tutup</button>'
  );
 }
+function mandiriInfo(code){
+ var msg="Halo admin LIL POCAS, aku minta kirim mandiri dengan kode klaim "+code+". Boleh dibicarakan kurir dan ongkirnya?";
+ openSheet(
+  '<div style="font-weight:800;font-size:19px;margin-bottom:4px">Satu langkah lagi: hubungi admin</div>'+
+  '<div class="ss" style="margin-bottom:12px">Permintaan kirim sudah tercatat. Untuk pengiriman mandiri, kurir dan ongkir dibicarakan dulu lewat WhatsApp admin. Sebutkan kode klaim ini:</div>'+
+  '<div class="mono" style="font-size:22px;font-weight:800;text-align:center;margin:10px 0 14px">'+escHtml(code)+'</div>'+
+  '<a class="btn full" href="'+WA+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener" style="display:block;text-align:center;margin-bottom:8px">Hubungi Admin via WhatsApp</a>'+
+  '<button type="button" class="btn ghost full" data-sheet-close>Tutup</button>'
+ );
+}
 function openShipSheet(){
  var ids=pickedHolds().map(function(h){return h.oi}).filter(Boolean);
  if(!ids.length){toast("Pilih dulu barangnya");return}
  var s=session()||{};
  openSheet(
   '<div style="font-weight:800;font-size:19px;margin-bottom:4px">Minta kirim ('+ids.length+' barang)</div>'+
-  '<div class="ss" style="margin-bottom:12px">Mandiri: ongkir tetap Rp20.000. Shopee: ongkir Rp0 di sini, kamu bayar ongkirnya saat checkout di Shopee.</div>'+
-  '<div class="field"><label class="l">Kirim lewat</label><select class="f" id="shChan"><option value="mandiri">Kurir mandiri (Rp20.000)</option><option value="shopee">Shopee (ongkir dibayar di Shopee)</option></select></div>'+
+  '<div class="ss" style="margin-bottom:12px">Mandiri: kurir dan ongkir disepakati lewat WhatsApp admin. Shopee: ongkir dibayar di Shopee.</div>'+
+  '<div class="field"><label class="l">Kirim lewat</label><select class="f" id="shChan"><option value="mandiri">Kurir mandiri</option><option value="shopee">Shopee</option></select></div>'+
   '<div class="field"><label class="l">Alamat lengkap</label><input class="f" id="shAddr" maxlength="200" placeholder="Jalan, nomor, kecamatan"></div>'+
   '<div class="field"><label class="l">Kota</label><input class="f" id="shCity" maxlength="80" value="'+escHtml(s.city||"")+'" placeholder="mis. Medan"></div>'+
   '<div style="height:8px"></div><button type="button" class="btn full" id="shipGo">Kirim permintaan</button>'
@@ -608,6 +618,7 @@ function openShipSheet(){
    if(!res.ok){toast(out.message||"Permintaan gagal");go1.disabled=false;return}
    loadLockerFromAPI();
    if(out.data&&out.data.channel==="shopee"){shopeeInfo(out.data.claim_code);return}
+   if(out.data&&out.data.channel==="mandiri"){mandiriInfo(out.data.claim_code);return}
    closeSheet();
    toast("Permintaan kirim terkirim, kode "+out.data.claim_code);
   }catch(err){
@@ -624,7 +635,7 @@ function doRequest(){
  fetch("/api/wtb",{method:"POST",headers:{"Accept":"application/json","Content-Type":"application/json"},body:JSON.stringify(body)})
  .then(function(r){return r.json().catch(function(){return {}})})
  .then(function(j){
-  if(j&&j.status==="success"){toast("Request terkirim, admin akan hubungi lewat WhatsApp");go("me")}
+  if(j&&j.status==="success"){toast("Request terkirim, silahkan hubungi Admin melalui WhatsApp");go("me")}
   else{toast((j&&j.message)||"Request gagal dikirim")}
  }).catch(function(){toast("Request gagal, coba lagi")});
 }

@@ -97,9 +97,14 @@ class ProductController extends Controller
             'price' => 'required|numeric|min:0',
             'stock' => 'required|integer|min:0',
             'description' => 'nullable|string',
-            'image_url' => 'nullable|string',
+            'photo' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:5120',
             'is_active' => 'boolean',
         ]);
+
+        unset($validated['photo']);
+        if ($request->hasFile('photo')) {
+            $validated['image_url'] = $request->file('photo')->store('uploads/products', 'public');
+        }
 
         $product = Product::create($validated);
 
@@ -153,9 +158,14 @@ class ProductController extends Controller
             'price' => 'sometimes|numeric|min:0',
             'stock' => 'sometimes|integer|min:0',
             'description' => 'nullable|string',
-            'image_url' => 'nullable|string',
+            'photo' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:5120',
             'is_active' => 'boolean',
         ]);
+
+        unset($validated['photo']);
+        if ($request->hasFile('photo')) {
+            $validated['image_url'] = $request->file('photo')->store('uploads/products', 'public');
+        }
 
         $product->update($validated);
 

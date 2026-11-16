@@ -34,7 +34,7 @@ class CancelExpiredOrders extends Command
                     ->first();
 
                 $expired = false;
-                if (!$pay || $pay->status === 'pending') {
+                if (!$pay) {
                     $expired = Carbon::parse($order->created_at)->lte($limit);
                 } elseif ($pay->status === 'failed') {
                     $expired = $pay->verified_at && Carbon::parse($pay->verified_at)->lte($limit);
