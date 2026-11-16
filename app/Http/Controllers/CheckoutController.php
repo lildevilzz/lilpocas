@@ -119,6 +119,7 @@ class CheckoutController extends Controller
                     'total'    => $subtotal + $shipping,
                 ];
             });
+            
         } catch (\DomainException $e) {
             Storage::disk('public')->delete($proofPath);
 

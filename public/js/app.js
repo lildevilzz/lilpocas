@@ -299,7 +299,7 @@ V.qris=function(){
  }else if(pay.status==="verifying"){
   body='<div style="text-align:center;padding:20px"><div class="verbadge">MENUNGGU VERIFIKASI ADMIN</div><div style="font-size:22px;font-weight:800;margin-top:12px">'+rp(needPay)+'</div><div class="ss" style="margin-top:6px">Bukti kamu udah masuk.</div><div style="height:14px"></div><button type="button" class="btn ghost sm" data-go="browse">Kembali ke katalog</button></div>';
  }else{
-  body='<div class="qr">kode QRIS</div><div style="font-size:22px;font-weight:800;margin-top:15px">'+rp(needPay)+'</div><div class="ss">Berlaku 15 menit</div><div style="height:14px"></div>'+
+  body='<div class="qr">kode QRIS</div><div style="font-size:22px;font-weight:800;margin-top:15px">'+rp(needPay)+'</div><div class="ss">Berlaku 2 jam</div><div style="height:14px"></div>'+
   '<label class="drop" id="drop"><input type="file" id="proofFile" accept="image/png,image/jpeg,image/webp">'+
   '<div id="dropIc" style="font-size:22px;margin-bottom:4px">Klik / tap di sini</div>'+
   '<div id="dropT1" style="font-size:13px;font-weight:700">Upload bukti pembayaran</div>'+
