@@ -1,6 +1,6 @@
 "use strict";
 /* LIL POCAS - UI ADMIN (terhubung ke API)
-   Tab: Beranda, Transaksi (verifikasi bukti bayar), Titipan (ACC/tolak konsinyasi). */
+   Tab: Beranda, Transaksi (verifikasi bukti bayar), Titipan (ACC/tolak konsinyasi), Request WTB, Produk (CRUD stok sendiri), Laporan. */
 var $=function(id){return document.getElementById(id)};
 var esc=function(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")};
 var rp=function(n){return "Rp"+Number(n||0).toLocaleString("id-ID")};
@@ -18,18 +18,21 @@ var I={
  receipt:ic('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
  box:ic('<path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5l-8.5-4z"/><path d="M3.5 7.5 12 11.5l8.5-4M12 11.5v9"/>'),
  store:ic('<path d="M4.5 9.5 6 5h12l1.5 4.5"/><path d="M4.5 9.5v10h15v-10"/><path d="M4.5 9.5h15"/><path d="M10 19.5v-5h4v5"/>'),
+ tag:ic('<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1"/>'),
  out:ic('<path d="M10 4H5v16h5"/><path d="M15 8l4 4-4 4M19 12H9"/>')
 };
 
 /* ===== API ===== */
-function api(url,method){
- return fetch(url,{method:method||"GET",headers:{"Accept":"application/json"}}).then(function(r){
+function api(url,method,body){
+ var o={method:method||"GET",headers:{"Accept":"application/json"}};
+ if(body instanceof FormData){o.body=body}else if(body){o.headers["Content-Type"]="application/json";o.body=JSON.stringify(body)}
+ return fetch(url,o).then(function(r){
   return r.json().catch(function(){return {}}).then(function(j){return {ok:r.ok,status:r.status,j:j}});
  });
 }
 
 /* ===== STATE ===== */
-var PAY=[],CON=[],NPEND=0,WTB=[];
+var PAY=[],CON=[],NPEND=0,WTB=[],PRD=[];
 var cur="dash",hdr=$("hdr"),app=$("app"),tabbar=$("tabbar");
 hdr.style.cssText="position:sticky;top:0;z-index:40";
 var SS={con:"pending",per:"30"};var REP=null;var SUM=null;
@@ -62,9 +65,18 @@ function loadWtb(cb){
   if(cb)cb();
  }).catch(function(){toast("Gagal terhubung ke server")});
 }
+function loadPrd(cb){
+ Promise.all([api("/api/products"),api("/api/admin/consignments?status=listed")]).then(function(a){
+  var x=a[0],c=a[1],titip={};
+  if(!c.ok){PRD=[];toast("Gagal ambil data titipan");if(cb)cb();return}
+  (c.j.data||[]).forEach(function(k){titip[k.product_code]=1});
+  if(x.ok)PRD=(x.j.data||[]).filter(function(p){return !titip[p.product_code]});else toast((x.j&&x.j.message)||"Gagal ambil produk");
+  if(cb)cb();
+ }).catch(function(){toast("Gagal terhubung ke server")});
+}
 function nOpenWtb(){return WTB.filter(function(w){return w.status==="open"}).length}
 function refreshAll(){
- loadPay(function(){loadPend(function(){loadWtb(function(){loadCon(function(){softRender()})})})});
+ loadPay(function(){loadPend(function(){loadWtb(function(){loadCon(function(){loadPrd(function(){softRender()})})})})});
 }
 
 /* ===== UI ===== */
@@ -78,9 +90,9 @@ function render(){
  app.innerHTML='<main class="page-in" style="max-width:1104px;margin:0 auto;padding:22px clamp(18px,4.5vw,48px) 50px">'+V[cur]()+"</main>";
 }
 function softRender(){_sy=window.scrollY||document.documentElement.scrollTop||0;render();window.scrollTo(0,_sy)}
-function go(v){cur=v;render();window.scrollTo(0,0);if(v==="rep"){loadRep();loadSum()}}
+function go(v){cur=v;render();window.scrollTo(0,0);if(v==="rep"){loadRep();loadSum()}if(v==="prd"){loadPrd(function(){softRender()})}}
 
-var TABS=[["dash","Beranda",I.home],["trx","Transaksi",I.receipt],["con","Titipan",I.box],["wtb","Request",I.store],["rep","Laporan",I.receipt]];
+var TABS=[["dash","Beranda",I.home],["trx","Transaksi",I.receipt],["con","Titipan",I.box],["wtb","Request",I.store],["prd","Produk",I.tag],["rep","Laporan",I.receipt]];
 function badgeOf(k){return k==="trx"?PAY.length:k==="con"?NPEND:k==="wtb"?nOpenWtb():0}
 function header(){
  if(!isAdmin()){
@@ -161,6 +173,96 @@ V.wtb=function(){
  }).join("")||'<div class="panel"><div class="empty">Belum ada request WTB.</div></div>';
  return head("Request WTB",WTB.length+" request")+'<p class="fine" style="margin-top:0">Request dari buyer. Hubungi lewat WhatsApp.</p>'+rows;
 };
+
+/* ===== PRODUK (CRUD stok sendiri) ===== */
+/* Pilihan dropdown mengikuti isi DB lokal tubesmsbd. Kalau id di DB asli beda, sesuaikan daftar ini. */
+var MEM=[[1,"Heeseung"],[2,"Jungwon"],[3,"Jay"],[4,"Jake"],[5,"Sunghoon"],[6,"Sunoo"],[7,"Ni-ki"]];
+var ERA=[[1,"Border: Day"],[2,"Border: Carnival"],[3,"DIMENSION: Dilemma"],[4,"DIMENSION: ANSWER"],[5,"DIMENSION: Senkou"],[6,"MANIFESTO: DAY 1"],[7,"DARK BLOOD"],[8,"ORANGE BLOOD"],[9,"MEMORABILIA"],[10,"ROMANCE: UNTOLD"],[11,"ROMANCE: UNTOLD -DAYDREAM-"],[12,"DESIRE: UNLEASH"]];
+var CAT=[[1,"Photocard"],[2,"Album"],[3,"Gift & POB"],[4,"Reward"]];
+var PTYPE=[["official","Official"],["unofficial","Unofficial"]];
+var PORG=[["KR","Korea (KR)"],["JP","Jepang (JP)"],["CN","China (CN)"],["WEST","Barat (WEST)"],["ID","Indonesia (ID)"]];
+var PCOND=[["sealed","Sealed"],["mint","Mint"],["near_mint","Near mint"],["very_good","Very good"],["good","Good"]];
+function nameOf(list,id){var r=list.filter(function(x){return String(x[0])===String(id)})[0];return r?r[1]:"-"}
+function opts(list,sel){return list.map(function(o){return '<option value="'+esc(o[0])+'"'+(String(o[0])===String(sel)?" selected":"")+'>'+esc(o[1])+'</option>'}).join("")}
+function fld(label,inner){return '<div class="field"><label class="l">'+label+'</label>'+inner+'</div>'}
+function findPrd(id){return PRD.filter(function(p){return String(p.product_id)===String(id)})[0]}
+function errMsg(x,fb){
+ var j=x.j||{};
+ if(j.errors){var k=Object.keys(j.errors)[0];if(k&&j.errors[k]&&j.errors[k][0])return j.errors[k][0]}
+ if(x.status===422||x.status===404||x.status===403)return j.message||fb;
+ return fb;
+}
+
+V.prd=function(){
+ var rows=PRD.map(function(p){
+  var img=p.image_url?'<a href="/storage/'+encodeURI(p.image_url)+'" target="_blank" rel="noopener"><img src="/storage/'+encodeURI(p.image_url)+'" alt="foto" style="width:100%;height:100%;object-fit:cover;display:block"></a>':'PRD';
+  return '<div class="srow"><div class="ith" style="overflow:hidden;padding:0">'+img+'</div><div class="grow"><div class="mname">'+esc(p.product_name)+'</div>'+
+  '<div class="ss">'+esc(nameOf(MEM,p.member_id))+' · '+esc(nameOf(ERA,p.era_id))+' · '+esc(nameOf(CAT,p.category_id))+'</div>'+
+  '<div class="mono" style="margin-top:3px">'+esc(p.product_code)+' · stok '+p.stock+' · '+esc(p.condition_grade)+' · '+esc(p.origin_country)+'</div>'+
+  '<div class="rowbtns" style="margin-top:9px"><button type="button" class="btn sm" data-pedit="'+p.product_id+'">Edit</button><button type="button" class="btn ghost sm" data-pdel="'+p.product_id+'">Hapus</button></div></div>'+
+  '<div class="rcol"><div class="price">'+rp(p.price)+'</div><span class="chip ok">Aktif</span></div></div>';
+ }).join("")||'<div class="panel"><div class="empty">Belum ada produk aktif.</div></div>';
+ return head("Produk",PRD.length+" produk")+
+ '<p class="fine" style="margin-top:0">Stok milik sendiri (bukan titipan seller). Hanya produk aktif yang tampil di sini.</p>'+
+ '<div class="rowbtns" style="margin-bottom:14px"><button type="button" class="btn sm" data-padd>Tambah produk</button></div>'+rows;
+};
+
+function openPrd(id){
+ var p=id?findPrd(id):null;
+ if(id&&!p){toast("Produk tidak ditemukan");return}
+ var v=function(k,d){return p&&p[k]!=null?p[k]:d};
+ openSheet('<div style="font-weight:800;font-size:19px;margin-bottom:10px">'+(p?"Edit produk":"Tambah produk")+'</div>'+
+  fld("Kode produk * (maks 30 karakter)",'<input class="f" id="pfCode" maxlength="30" autocomplete="off" value="'+esc(v("product_code",""))+'">')+
+  fld("Nama produk *",'<input class="f" id="pfName" maxlength="150" autocomplete="off" value="'+esc(v("product_name",""))+'">')+
+  fld("Member *",'<select class="f" id="pfMem">'+opts(MEM,v("member_id",1))+'</select>')+
+  fld("Era *",'<select class="f" id="pfEra">'+opts(ERA,v("era_id",1))+'</select>')+
+  fld("Kategori *",'<select class="f" id="pfCat">'+opts(CAT,v("category_id",1))+'</select>')+
+  fld("Tipe *",'<select class="f" id="pfType">'+opts(PTYPE,v("type","official"))+'</select>')+
+  fld("Negara asal *",'<select class="f" id="pfOrg">'+opts(PORG,v("origin_country","KR"))+'</select>')+
+  fld("Kondisi *",'<select class="f" id="pfCond">'+opts(PCOND,v("condition_grade","mint"))+'</select>')+
+  fld("Harga (Rp) *",'<input class="f" id="pfPrice" type="number" min="0" max="99999999" inputmode="numeric" value="'+esc(p?Math.round(Number(p.price)):"")+'">')+
+  fld("Stok *",'<input class="f" id="pfStock" type="number" min="0" inputmode="numeric" value="'+esc(v("stock",""))+'">')+
+  fld("Deskripsi",'<textarea class="f" id="pfDesc" rows="2">'+esc(v("description",""))+'</textarea>')+
+  fld("Foto (jpg, png, webp, maks 5 MB)"+(p&&p.image_url?" - kosongkan kalau tidak diganti":""),'<input class="f" id="pfImg" type="file" accept="image/jpeg,image/png,image/webp">')+
+  '<button type="button" class="btn full" data-psave="'+(p?p.product_id:"")+'" style="margin-bottom:8px">'+(p?"Simpan perubahan":"Simpan produk")+'</button>'+
+  '<button type="button" class="btn ghost full" data-sheet-close>Batal</button>');
+}
+function savePrd(id){
+ var g=function(k){return $(k)?$(k).value:""};
+ var code=g("pfCode").trim(),name=g("pfName").trim(),price=Number(g("pfPrice")),stockTxt=g("pfStock").trim();
+ if(!code||code.length>30){$("pfCode").classList.add("err");toast("Kode produk wajib, maksimal 30 karakter");return}
+ if(!name){$("pfName").classList.add("err");toast("Nama produk wajib diisi");return}
+ if(g("pfPrice")===""||isNaN(price)||price<0||price>=100000000){$("pfPrice").classList.add("err");toast("Harga harus 0 sampai 99.999.999");return}
+ if(!/^\d+$/.test(stockTxt)){$("pfStock").classList.add("err");toast("Stok harus bilangan bulat, 0 atau lebih");return}
+ var desc=g("pfDesc").trim(),img=$("pfImg").files[0];
+ var body={
+  product_code:code,product_name:name,
+  member_id:Number(g("pfMem")),era_id:Number(g("pfEra")),category_id:Number(g("pfCat")),
+  type:g("pfType"),origin_country:g("pfOrg"),condition_grade:g("pfCond"),
+  price:price,stock:Number(stockTxt),
+  description:desc
+ };
+ if(!id)body.is_active=true;var fd=new FormData();Object.keys(body).forEach(function(k){fd.append(k,body[k]===true?"1":body[k])});if(img)fd.append("photo",img);if(id)fd.append("_method","PUT");
+ api(id?"/api/products/"+id:"/api/products","POST",fd).then(function(x){
+  if(!x.ok){toast(errMsg(x,"Gagal menyimpan produk. Cek isian."));return}
+  closeSheet();toast((x.j&&x.j.message)||"Berhasil");loadPrd(function(){softRender()});
+ }).catch(function(){toast("Gagal terhubung ke server")});
+}
+function openDel(id){
+ var p=findPrd(id);if(!p)return;
+ openSheet('<div style="font-weight:800;font-size:19px;margin-bottom:6px">Hapus produk?</div>'+
+  '<div class="mname">'+esc(p.product_name)+'</div><div class="mono" style="margin:4px 0 10px">'+esc(p.product_code)+' · stok '+p.stock+'</div>'+
+  '<p class="fine" style="margin-top:0">Produk dihapus permanen. Kalau produk ini sudah pernah dipesan, jadi titipan, atau masuk wishlist, penghapusan akan ditolak.</p>'+
+  '<button type="button" class="btn full" data-pdelok="'+p.product_id+'" style="margin-bottom:8px">Ya, hapus</button>'+
+  '<button type="button" class="btn ghost full" data-sheet-close>Batal</button>');
+}
+function doDel(id){
+ api("/api/products/"+id,"DELETE").then(function(x){
+  closeSheet();
+  if(!x.ok){toast(errMsg(x,"Produk ini sudah dipakai pesanan, titipan, atau wishlist, jadi tidak bisa dihapus"));return}
+  toast((x.j&&x.j.message)||"Berhasil");loadPrd(function(){softRender()});
+ }).catch(function(){toast("Gagal terhubung ke server")});
+}
 
 /* ===== LAPORAN ===== */
 function tbl(h,rows){
@@ -347,6 +449,11 @@ document.addEventListener("click",function(e){
  if((el=t.closest("[data-ord]"))){openPay(el.getAttribute("data-ord"));return}
  if((el=t.closest("[data-cok]"))){conAct(el.getAttribute("data-cok"),true);return}
  if((el=t.closest("[data-cno]"))){conAct(el.getAttribute("data-cno"),false);return}
+ if(t.closest("[data-padd]")){openPrd(null);return}
+ if((el=t.closest("[data-pedit]"))){openPrd(el.getAttribute("data-pedit"));return}
+ if((el=t.closest("[data-psave]"))){savePrd(el.getAttribute("data-psave"));return}
+ if((el=t.closest("[data-pdel]"))){openDel(el.getAttribute("data-pdel"));return}
+ if((el=t.closest("[data-pdelok]"))){doDel(el.getAttribute("data-pdelok"));return}
  if((el=t.closest("[data-go]"))){go(el.getAttribute("data-go"));return}
 });
 

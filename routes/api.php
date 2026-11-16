@@ -74,6 +74,8 @@ Route::middleware('role:2')->prefix('seller')->group(function () {
     Route::get('/consignments', [\App\Http\Controllers\SellerConsignmentController::class, 'index']);
     Route::post('/consignments', [\App\Http\Controllers\SellerConsignmentController::class, 'store']);
     Route::post('/consignments/{id}/ship', [\App\Http\Controllers\SellerShipConsignmentController::class, 'ship']);
+    Route::put('/consignments/{id}', [\App\Http\Controllers\SellerConsignmentController::class, 'update']);
+    Route::delete('/consignments/{id}', [\App\Http\Controllers\SellerConsignmentController::class, 'destroy']);
 });
 
 Route::middleware('role:4')->prefix('warehouse')->group(function () {

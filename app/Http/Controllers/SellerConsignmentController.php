@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class SellerConsignmentController extends Controller
@@ -117,5 +118,118 @@ class SellerConsignmentController extends Controller
             'message' => 'Pengajuan titipan terkirim, menunggu persetujuan admin.',
             'data'    => $result
         ], 201);
+    }
+    private const EDITABLE  = ['pending', 'approved'];
+    private const DELETABLE = ['pending', 'rejected'];
+
+    public function update(Request $request, $id)
+    {
+        $v = $request->validate([
+            'product_name'    => 'required|string|max:150',
+            'member_id'       => 'required|integer|exists:members,member_id',
+            'era_id'          => 'required|integer|exists:eras,era_id',
+            'category_id'     => 'required|integer|exists:categories,category_id',
+            'type'            => 'required|in:official,unofficial',
+            'origin_country'  => 'required|in:KR,JP,CN,WEST,ID',
+            'condition_grade' => 'required|in:sealed,mint,near_mint,very_good,good',
+            'agreed_price'    => 'required|integer|min:1000|max:99990000',
+            'description'     => 'nullable|string|max:500',
+            'photo'           => 'nullable|file|mimes:jpg,jpeg,png,webp|max:5120',
+        ]);
+
+        $newPath = null;
+        if ($request->hasFile('photo')) {
+            $newPath = $request->file('photo')->store('uploads/consignments', 'public');
+        }
+
+        $oldPath = null;
+        try {
+            $err = DB::transaction(function () use ($id, $v, $newPath, &$oldPath) {
+                $c = DB::table('consignments')
+                    ->where('consignment_id', $id)
+                    ->where('seller_id', Auth::id())
+                    ->lockForUpdate()->first();
+                if (!$c) {
+                    return [404, 'Titipan tidak ditemukan.'];
+                }
+                if (!in_array($c->status, self::EDITABLE, true)) {
+                    return [422, 'Titipan dengan status ini tidak bisa diedit.'];
+                }
+                $p = DB::table('products')->where('product_id', $c->product_id)->lockForUpdate()->first();
+                if ($c->status === 'listed' && (int) $p->stock < 1) {
+                    return [422, 'Barang sudah habis terjual, tidak bisa diedit.'];
+                }
+                $oldPath = $p->image_url;
+                $agreed  = (int) $v['agreed_price'];
+
+                $set = [
+                    'product_name'    => $v['product_name'],
+                    'member_id'       => $v['member_id'],
+                    'era_id'          => $v['era_id'],
+                    'category_id'     => $v['category_id'],
+                    'type'            => $v['type'],
+                    'origin_country'  => $v['origin_country'],
+                    'condition_grade' => $v['condition_grade'],
+                    'price'           => $agreed + self::FEE,
+                    'description'     => $v['description'] ?? null,
+                ];
+                if ($newPath) {
+                    $set['image_url'] = $newPath;
+                }
+                DB::table('products')->where('product_id', $c->product_id)->update($set);
+                DB::table('consignments')->where('consignment_id', $id)->update(['agreed_price' => $agreed]);
+                return null;
+            });
+        } catch (\Throwable $e) {
+            if ($newPath) {
+                Storage::disk('public')->delete($newPath);
+            }
+            throw $e;
+        }
+
+        if ($err) {
+            if ($newPath) {
+                Storage::disk('public')->delete($newPath);
+            }
+            return response()->json(['status' => 'error', 'message' => $err[1]], $err[0]);
+        }
+        if ($newPath && $oldPath) {
+            Storage::disk('public')->delete($oldPath);
+        }
+        return response()->json(['status' => 'success', 'message' => 'Titipan diperbarui.']);
+    }
+
+    public function destroy($id)
+    {
+        $oldPath = null;
+        try {
+            $err = DB::transaction(function () use ($id, &$oldPath) {
+                $c = DB::table('consignments')
+                    ->where('consignment_id', $id)
+                    ->where('seller_id', Auth::id())
+                    ->lockForUpdate()->first();
+                if (!$c) {
+                    return [404, 'Titipan tidak ditemukan.'];
+                }
+                if (!in_array($c->status, self::DELETABLE, true)) {
+                    return [422, 'Titipan dengan status ini tidak bisa dihapus.'];
+                }
+                $p = DB::table('products')->where('product_id', $c->product_id)->first();
+                $oldPath = $p ? $p->image_url : null;
+                DB::table('consignments')->where('consignment_id', $id)->delete();
+                DB::table('products')->where('product_id', $c->product_id)->delete();
+                return null;
+            });
+        } catch (\Illuminate\Database\QueryException $e) {
+            return response()->json(['status' => 'error', 'message' => 'Titipan ini sudah terpakai data lain, tidak bisa dihapus.'], 422);
+        }
+
+        if ($err) {
+            return response()->json(['status' => 'error', 'message' => $err[1]], $err[0]);
+        }
+        if ($oldPath) {
+            Storage::disk('public')->delete($oldPath);
+        }
+        return response()->json(['status' => 'success', 'message' => 'Titipan dihapus.']);
     }
 }
