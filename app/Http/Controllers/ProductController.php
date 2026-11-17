@@ -19,12 +19,18 @@ class ProductController extends Controller
             ->whereColumn('eras.era_id', 'products.era_id')->limit(1);
     }
 
+        private function memberName()
+    {
+        return DB::table('members')->select('stage_name')
+            ->whereColumn('members.member_id', 'products.member_id')->limit(1);
+    }
+
     public function index(Request $request)
 
     {
         $query = Product::query()
             ->select(self::KOLOM_PUBLIK)
-            ->addSelect(['era_name' => $this->eraName()])
+            ->addSelect(['era_name' => $this->eraName(), 'member_name' => $this->memberName()])
             ->where('is_active', true);
 
         if ($request->filled('q')) {
@@ -74,7 +80,7 @@ class ProductController extends Controller
         public function show($id)
     {
         $product = Product::where('is_active', true)
-            ->select(self::KOLOM_PUBLIK)->addSelect(['era_name' => $this->eraName()])
+            ->select(self::KOLOM_PUBLIK)->addSelect(['era_name' => $this->eraName(), 'member_name' => $this->memberName()])
             ->find($id);
 
         if (!$product) {

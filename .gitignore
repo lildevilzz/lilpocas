@@ -27,3 +27,8 @@ Homestead.yaml
 Thumbs.db
 
 backup_*.sql
+# Local database and session files
+*-cookies.txt
+pg_dump
+cek-tulis.txt
+setup_roles.sql

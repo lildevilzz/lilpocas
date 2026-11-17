@@ -50,7 +50,6 @@ class RedeemController extends Controller
 
         try {
             $res = DB::transaction(function () use ($uid, $data) {
-                $user = DB::table('users')->where('user_id', $uid)->lockForUpdate()->first();
                 $reward = DB::table('rewards')->where('reward_id', $data['reward_id'])->lockForUpdate()->first();
 
                 if (!$reward) {
@@ -59,9 +58,7 @@ class RedeemController extends Controller
                 if ((int) $reward->stock < 1) {
                     return [422, 'Stok reward habis.', null];
                 }
-                if (!$user) {
-                    return [422, 'User tidak ditemukan.', null];
-                }
+
 
                 $balance = (int) DB::table('points_ledger')->where('user_id', $uid)->sum('change_amount');
                 $cost = (int) $reward->points_cost;

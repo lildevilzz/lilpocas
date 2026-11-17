@@ -42,7 +42,7 @@ var BANNERS=[
  {t:"Freebies baru",s:"Binder A5 bisa ditukar 250 poin mulai sekarang"},
  {t:"Gabung kirim, hemat ongkir",s:"Tumpuk beberapa kartu di gudang, checkout sekalian"}
 ];
-var code=function(c){return "ENH-"+c.ec+"-"+(c.type==="official"?"OFF":"UNF")+"-"+(c.m==="OT7"?"OT7":c.m.slice(0,3).toUpperCase())+"-"+String(c.id).padStart(2,"0")};
+var code=function(c){return "ENH-"+c.ec+"-"+(c.type==="official"?"OFF":"UNF")+"-"+(c.mem==="OT7"?"OT7":c.mem.slice(0,3).toUpperCase())+"-"+String(c.id).padStart(2,"0")};
 var rp=function(n){return "Rp"+Number(n||0).toLocaleString("id-ID")};
 var rnd5=function(){var s="ABCDEFGHJKMNPQRSTUVWXYZ23456789",r="",i;for(i=0;i<5;i++)r+=s[Math.floor(Math.random()*s.length)];return r};
 
@@ -125,7 +125,7 @@ function tile(c){
 function filtered(){
  var a=CARDS.slice();
  if(SEARCH_TERM){var kw=SEARCH_TERM.toLocaleLowerCase();a=a.filter(function(c){return [c.m,c.era,c.ec,c.ver,c.org,c.product_code,c.product_name].some(function(v){return String(v||"").toLocaleLowerCase().includes(kw)})})}
- if(F.m.size)a=a.filter(function(c){return F.m.has(c.m)});
+ if(F.m.size)a=a.filter(function(c){return F.m.has(c.mem)});
  if(F.e.size)a=a.filter(function(c){return F.e.has(c.era)});
  if(F.o.size)a=a.filter(function(c){return F.o.has(c.org)});
  if(F.c.size)a=a.filter(function(c){return F.c.has(c.cond)});
@@ -253,7 +253,7 @@ V.detail=function(){
  '<div class="mono" style="margin-bottom:4px">'+code(c)+'</div><svg id="bc"></svg>'+
  '<div class="price" style="font-size:23px;margin:10px 0 14px">'+rp(c.price)+'</div>'+
  '<div class="panel pad" style="box-shadow:none;background:var(--bg2);margin-bottom:14px">'+
- '<div class="kv"><span>Versi</span><b>'+c.ver+'</b></div><div class="kv"><span>Negara rilis</span><b>'+c.org+'</b></div>'+
+ '<div class="kv"><span>Deskripsi</span><b>'+c.ver+'</b></div><div class="kv"><span>Negara rilis</span><b>'+c.org+'</b></div>'+
  '<div class="kv"><span>Kondisi</span><b>'+CL[c.cond]+'</b></div><div class="kv"><span>Penjual</span><b>LIL POCAS</b></div>'+
  '<div class="kv"><span>Stok</span><b>'+c.stock+' kartu</b></div><div class="kv"><span>Poin didapat</span><b>+'+Math.floor(c.price/1000)+" poin</b></div></div>"+
  '<div class="rowbtns"><button type="button" class="btn" data-grab="'+c.id+'" data-go="cart" style="flex:1">Buy Now</button>'+
@@ -506,7 +506,7 @@ V.req=function(){
  '<div class="field"><label class="l">Group</label><input class="f" value="ENHYPEN" readonly></div>'+
  '<div class="field"><label class="l">Member</label><select class="f" id="wtbMember"><option>Heeseung</option><option>Jay</option><option>Jake</option><option>Sunghoon</option><option>Sunoo</option><option>Jungwon</option><option>Ni-ki</option><option>OT7</option></select></div>'+
  '<div class="field"><label class="l">Era / Album</label><input class="f" id="wtbEra" placeholder="Mis. Dark Blood"></div>'+
- '<div class="field"><label class="l">Versi / Tipe</label><input class="f" id="wtbVer" placeholder="Mis. Weverse POB"></div>'+
+ '<div class="field"><label class="l">Deskripsi</label><input class="f" id="wtbVer" placeholder="Mis. Weverse POB"></div>'+
  '<div class="field"><label class="l">Max Budget</label><input class="f" id="wtbBud" type="number" placeholder="200000"></div>'+
  '<div class="field"><label class="l">Catatan</label><textarea class="f" id="wtbNote" rows="3" placeholder="Mis. Mint, dari Korea"></textarea></div>'+
  '<div style="height:8px"></div><button type="button" class="btn full" data-submitreq>Kirim Request</button></div>';
@@ -525,7 +525,7 @@ async function loadCatalogFromAPI(){
    var cond=String(p.condition_grade||"mint").toLowerCase().replace(/\s+/g,"_");
    if(!CL[cond])cond="mint";
    return{
-    id:id,g:"ENHYPEN",m:escHtml(name),era:escHtml(String(p.era_name||"-")),ec:escHtml(productCode),
+    id:id,g:"ENHYPEN",m:escHtml(name),era:escHtml(String(p.era_name||"-")),ec:escHtml(productCode),mem:escHtml(String(p.member_name||"")),
     ver:escHtml(String(p.description||"")),org:escHtml(String(p.origin_country||"-")),cond:cond,
     type:String(p.type||"official").toLowerCase(),price:Number(p.price||0),consign:false,stock:Number(p.stock||0),
     image_url:p.image_url||null,product_code:escHtml(productCode),product_name:escHtml(name)

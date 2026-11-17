@@ -55,7 +55,6 @@ class CheckoutController extends Controller
                 $products = DB::table('products')
                     ->whereIn('product_id', array_keys($wanted))
                     ->where('is_active', true)
-                    ->lockForUpdate()
                     ->get()
                     ->keyBy('product_id');
 

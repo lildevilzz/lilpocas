@@ -60,7 +60,7 @@ class AuthController extends Controller
         ], 201);
     }
 
-        public function login(Request $request)
+    public function login(Request $request)
     {
         $request->validate([
             'login' => 'required|string',
@@ -78,7 +78,7 @@ class AuthController extends Controller
             ], 401);
         }
 
-                $hash = $user->password_hash;
+        $hash = $user->password_hash;
         if (str_starts_with($hash, '$2a$') || str_starts_with($hash, '$2b$')) {
             $hash = '$2y$' . substr($hash, 4);
         }
@@ -92,6 +92,15 @@ class AuthController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+
+        DB::select("select set_config('app.web_user', ?, false)", [$user->username]);
+        try {
+            DB::table('users')
+                ->where('user_id', $user->user_id)
+                ->update(['last_login' => now()]);
+        } finally {
+            DB::select("select set_config('app.web_user', '', false)");
+        }
 
         return response()->json([
             'status' => 'success',

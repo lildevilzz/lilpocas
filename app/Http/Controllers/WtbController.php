@@ -27,7 +27,7 @@ class WtbController extends Controller
         if ($era === '' && $version === '' && $note === '') {
             return response()->json([
                 'status'  => 'error',
-                'message' => 'Isi minimal era, versi, atau catatan.',
+                'message' => 'Isi minimal era, deskripsi, atau catatan.',
             ], 422);
         }
 

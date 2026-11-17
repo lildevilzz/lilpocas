@@ -250,7 +250,7 @@ V.ajukan=function(){
  '<div class="field"><label class="l">Jenis barang *</label><div class="f" id="apJenis" data-jenis="1" style="display:flex;align-items:center;gap:8px;cursor:pointer"><span id="apJenisVal" style="display:inline-flex;align-items:center">'+jenisLabel()+'</span><span class="ss" style="margin-left:auto">ubah</span></div></div>'+
  '<div class="g2"><div class="field"><label class="l">Member</label><select class="f" id="apM">'+mSel+'</select></div>'+
  '<div class="field"><label class="l">Era</label><select class="f" id="apEra">'+eSel+'</select></div></div>'+
- '<div class="field"><label class="l">Versi / benefit *</label><input class="f" id="apVer" placeholder="mis. Weverse POB, Fansign, Lucky Draw" autocomplete="off"></div>'+
+ '<div class="field"><label class="l">Deskripsi*</label><input class="f" id="apVer" placeholder="mis. Weverse POB, Fansign, Lucky Draw" autocomplete="off"></div>'+
  '<div class="g2"><div class="field"><label class="l">Kondisi</label><select class="f" id="apCond">'+cSel+'</select></div>'+
  '<div class="field"><label class="l">Negara rilis</label><select class="f" id="apOrg">'+oSel+'</select></div></div>'+
  '<div class="field" style="margin-bottom:8px"><label class="l">Harga yang kamu mau terima (Rp) *</label><input class="f" id="apPrice" type="number" inputmode="numeric" placeholder="mis. 85000" autocomplete="off"></div>'+
@@ -553,7 +553,7 @@ function openEdit(id){
  '<div class="field"><label class="l">Nama produk *</label><input class="f" id="edName" value="'+esc(it.name)+'" autocomplete="off"></div>'+
  '<div class="g2"><div class="field"><label class="l">Member</label><select class="f" id="edM">'+mSel+'</select></div>'+
  '<div class="field"><label class="l">Era</label><select class="f" id="edEra">'+eSel+'</select></div></div>'+
- '<div class="field"><label class="l">Versi / benefit *</label><input class="f" id="edVer" value="'+esc(it.ver)+'" autocomplete="off"></div>'+
+ '<div class="field"><label class="l">Deskripsi*</label><input class="f" id="edVer" value="'+esc(it.ver)+'" autocomplete="off"></div>'+
  '<div class="g2"><div class="field"><label class="l">Kondisi</label><select class="f" id="edCond">'+cSel+'</select></div>'+
  '<div class="field"><label class="l">Negara rilis</label><select class="f" id="edOrg">'+oSel+'</select></div></div>'+
  '<div class="field"><label class="l">Harga yang kamu mau terima (Rp) *</label><input class="f" id="edPrice" type="number" inputmode="numeric" value="'+it.price+'" autocomplete="off"></div>'+

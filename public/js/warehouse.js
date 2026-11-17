@@ -149,7 +149,7 @@ V.out=function(){
   var track=(s.tracking_number?'<div class="mono" style="margin-top:3px">'+esc(s.carrier||"")+' &middot; '+esc(s.tracking_number)+'</div>':"")+
    (s.channel==="shopee"?'<div class="ss" style="margin-top:3px"><b>SHOPEE</b> - cocokkan kode klaim di catatan pesanan Shopee'+(s.shopee_order_ref?' &middot; pesanan '+esc(s.shopee_order_ref):'')+'</div>':"");
   return '<div class="srow"><div class="ith">OUT</div><div class="grow"><div class="mname">'+esc(s.claim_code)+' &middot; @'+esc(s.username)+'</div><div class="ss">'+outText(s)+'</div><div class="ss">'+esc(s.address||"")+', '+esc(s.city||"")+'</div>'+track+(btn?'<div class="rowbtns" style="margin-top:9px">'+btn+'</div>':"")+'</div>'+
-  '<div class="rcol"><div class="price">'+(s.channel==="shopee"?rp(s.shipping_cost):"Ongkir via WA")+'</div><span class="chip ink">'+esc(s.status)+'</span></div></div>';
+  '<div class="rcol"><div class="price">'+(s.channel==="shopee"?rp(s.shipping_cost):((s.reward_id||String(s.claim_code||"").indexOf("RW-")===0)?"Freebies, tanpa ongkir":"Ongkir via WA"))+'</div><span class="chip ink">'+esc(s.status)+'</span></div></div>';
  }).join("")||emptyBox("Tidak ada kiriman di status ini.");
  return head("Kiriman keluar",OUT.length+" kiriman")+
  seg("out",[["requested","Diminta"],["packing","Packing"],["shipped","Dikirim"],["delivered","Sampai"]])+rows;
