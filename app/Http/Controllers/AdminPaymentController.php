@@ -25,7 +25,7 @@ class AdminPaymentController extends Controller
             ->whereIn('oi.order_id', $payments->pluck('order_id'))
             ->get([
                 'oi.order_id', 'oi.product_id', 'pr.product_code',
-                'pr.product_name', 'oi.qty', 'oi.price_at_purchase',
+                'pr.product_name', 'pr.image_url', 'oi.qty', 'oi.price_at_purchase',
             ])
             ->groupBy('order_id');
 

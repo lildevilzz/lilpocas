@@ -120,6 +120,11 @@ function payItems(p){
  return a.slice(0,2).join(", ")+(a.length>2?" +"+(a.length-2)+" lagi":"");
 }
 
+function payImg(p){
+ var it=(p.items||[]).filter(function(i){return i.image_url})[0];
+ return it?'<img src="/storage/'+encodeURI(it.image_url)+'" alt="foto" style="width:100%;height:100%;object-fit:cover;display:block">':'PC';
+}
+
 /* ===== VIEWS ===== */
 var V={};
 
@@ -143,7 +148,7 @@ V.dash=function(){
 
 V.trx=function(){
  var rows=PAY.map(function(p){
-  return '<div class="srow" data-ord="'+p.payment_id+'" style="cursor:pointer"><div class="ith">PC</div><div class="grow"><div class="mname">Order #'+p.order_id+' · @'+esc(p.username)+'</div><div class="ss">'+payItems(p)+'</div><div class="mono" style="margin-top:3px">'+fWhen(p.order_created_at)+' · '+esc(p.method)+'</div>'+
+  return '<div class="srow" data-ord="'+p.payment_id+'" style="cursor:pointer"><div class="ith" style="overflow:hidden;padding:0">'+payImg(p)+'</div><div class="grow"><div class="mname">Order #'+p.order_id+' · @'+esc(p.username)+'</div><div class="ss">'+payItems(p)+'</div><div class="mono" style="margin-top:3px">'+fWhen(p.order_created_at)+' · '+esc(p.method)+'</div>'+
   '<div class="rowbtns" style="margin-top:9px"><button type="button" class="btn sm" data-vfy="'+p.payment_id+'">Verifikasi</button><button type="button" class="btn ghost sm" data-rjt="'+p.payment_id+'">Tolak</button></div></div>'+
   '<div class="rcol"><div class="price">'+rp(p.amount)+'</div><span class="chip pink">Nunggu verifikasi</span></div></div>';
  }).join("")||'<div class="panel"><div class="empty">Tidak ada bukti bayar yang menunggu verifikasi.</div></div>';

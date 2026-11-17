@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 
 class ProductController extends Controller
@@ -12,11 +13,18 @@ class ProductController extends Controller
         'category_id', 'type', 'origin_country', 'condition_grade',
         'price', 'stock', 'description', 'image_url', 'is_active',
     ];
+    private function eraName()
+    {
+        return DB::table('eras')->select('era_name')
+            ->whereColumn('eras.era_id', 'products.era_id')->limit(1);
+    }
 
     public function index(Request $request)
+
     {
         $query = Product::query()
             ->select(self::KOLOM_PUBLIK)
+            ->addSelect(['era_name' => $this->eraName()])
             ->where('is_active', true);
 
         if ($request->filled('q')) {
@@ -66,7 +74,7 @@ class ProductController extends Controller
         public function show($id)
     {
         $product = Product::where('is_active', true)
-            ->select(self::KOLOM_PUBLIK)
+            ->select(self::KOLOM_PUBLIK)->addSelect(['era_name' => $this->eraName()])
             ->find($id);
 
         if (!$product) {

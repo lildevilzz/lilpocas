@@ -525,7 +525,7 @@ async function loadCatalogFromAPI(){
    var cond=String(p.condition_grade||"mint").toLowerCase().replace(/\s+/g,"_");
    if(!CL[cond])cond="mint";
    return{
-    id:id,g:"ENHYPEN",m:escHtml(name),era:escHtml(String(p.description||productCode)),ec:escHtml(productCode),
+    id:id,g:"ENHYPEN",m:escHtml(name),era:escHtml(String(p.era_name||"-")),ec:escHtml(productCode),
     ver:escHtml(String(p.description||"")),org:escHtml(String(p.origin_country||"-")),cond:cond,
     type:String(p.type||"official").toLowerCase(),price:Number(p.price||0),consign:false,stock:Number(p.stock||0),
     image_url:p.image_url||null,product_code:escHtml(productCode),product_name:escHtml(name)
