@@ -19,19 +19,21 @@ class ProductController extends Controller
             ->whereColumn('eras.era_id', 'products.era_id')->limit(1);
     }
 
-        private function memberName()
+    private function memberName()
     {
         return DB::table('members')->select('stage_name')
             ->whereColumn('members.member_id', 'products.member_id')->limit(1);
     }
 
     public function index(Request $request)
-
     {
         $query = Product::query()
             ->select(self::KOLOM_PUBLIK)
             ->addSelect(['era_name' => $this->eraName(), 'member_name' => $this->memberName()])
-            ->where('is_active', true);
+            // BARU: produk aktif ATAU stok 0 (supaya kartu sold out tetap tampil)
+            ->where(function ($q) {
+                $q->where('is_active', true)->orWhere('stock', 0);
+            });
 
         if ($request->filled('q')) {
             $keyword = trim($request->query('q'));
@@ -77,9 +79,12 @@ class ProductController extends Controller
     }
 
 
-        public function show($id)
+    public function show($id)
     {
-        $product = Product::where('is_active', true)
+        // BARU: sama seperti index, produk stok 0 tetap bisa dibuka
+        $product = Product::where(function ($q) {
+                $q->where('is_active', true)->orWhere('stock', 0);
+            })
             ->select(self::KOLOM_PUBLIK)->addSelect(['era_name' => $this->eraName(), 'member_name' => $this->memberName()])
             ->find($id);
 
@@ -96,7 +101,7 @@ class ProductController extends Controller
         ]);
     }
 
-        public function store(Request $request)
+    public function store(Request $request)
     {
         $validated = $request->validate([
             'product_code' => 'required|string|max:50|unique:products,product_code',
@@ -129,7 +134,7 @@ class ProductController extends Controller
         ], 201);
     }
 
-        public function destroy($id)
+    public function destroy($id)
     {
         $product = Product::find($id);
 
@@ -148,7 +153,7 @@ class ProductController extends Controller
         ]);
     }
 
-        public function update(Request $request, $id)
+    public function update(Request $request, $id)
     {
         $product = Product::find($id);
 

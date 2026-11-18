@@ -111,14 +111,14 @@ function header(){
 }
 
 function tile(c){
- var inC=cart.some(function(x){return x.pid===c.id}),h=wish.has(c.id);
+ var inC=cart.some(function(x){return x.pid===c.id}),h=wish.has(c.id),so=c.stock<1;
  var priceHtml=isLoggedIn?rp(c.price):'<span style="font-size:10px;color:var(--ink2)">Login</span>';
- var plusBtn=isLoggedIn?'<button type="button" class="plus" data-grab="'+c.id+'" '+(inC?"disabled":"")+">+</button>":"";
- return '<article class="card" data-go="detail" data-id="'+c.id+'">'+
+ var plusBtn=isLoggedIn?'<button type="button" class="plus" data-grab="'+c.id+'" '+(inC||so?"disabled":"")+">+</button>":"";
+ return '<article class="card" data-go="detail" data-id="'+c.id+'"'+(so?' style="opacity:.55;filter:grayscale(1)"':'')+'>'+
   '<div class="thumb">'+(c.image_url?'<img src="/storage/'+encodeURI(c.image_url)+'" alt="" style="width:100%;height:100%;object-fit:cover;display:block">':'<span>foto kartu</span>')+
    '<span class="heart '+(h?"on":"")+'" data-wish="'+c.id+'">'+I.heartF+"</span></div>"+
   '<div class="cb"><div class="gname">'+c.g+'</div><div class="mname">'+c.m+'</div><div class="era2">'+c.era+'</div>'+
-  '<div class="badges"><span class="tag">'+CL[c.cond]+'</span><span class="tag ghosty">'+c.org+"</span></div>"+
+  '<div class="badges">'+(so?'<span class="tag">Sold out</span>':'')+'<span class="tag">'+CL[c.cond]+'</span><span class="tag ghosty">'+c.org+"</span></div>"+
   '<div class="cbrow"><span class="price">'+priceHtml+"</span>"+plusBtn+"</div></div></article>";
 }
 
@@ -1037,6 +1037,8 @@ document.addEventListener("click",function(e){
  var g=t.closest("[data-go]");
  if(grab){if(!isLoggedIn){toast("Log in atau daftar dulu ya");return}
   var gid=+grab.getAttribute("data-grab");
+  var gcard=CARDS.find(function(x){return x.id===gid});
+  if(gcard&&gcard.stock<1){toast("Sold out, nggak bisa masuk cart");return}
   if(cart.some(function(x){return x.pid===gid})){toast("Udah di cart")}
   else{
    if(cartTotalQty()>=CART_MAX){toast("Cart penuh — maksimal "+CART_MAX+" item");return}
