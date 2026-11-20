@@ -86,9 +86,9 @@ h2{font-size:16.5px;font-weight:700;margin:0 0 12px}
 .btrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:var(--r);scrollbar-width:none;-webkit-overflow-scrolling:touch;box-shadow:var(--shadow)}
 .btrack::-webkit-scrollbar{display:none}
 .btrack>div{flex:0 0 100%;scroll-snap-align:center;min-height:118px;display:flex;align-items:center;padding:20px 26px;border-radius:var(--r);border:.5px solid var(--line)}
-.btrack>div:nth-child(3n+1){background:linear-gradient(120deg,var(--pink),var(--pink2))}
-.btrack>div:nth-child(3n+2){background:linear-gradient(120deg,var(--bg2),var(--pink-soft))}
-.btrack>div:nth-child(3n){background:linear-gradient(120deg,#fff,var(--bg2))}
+.btrack>div:nth-child(3n+1){background:linear-gradient(90deg,rgba(255,255,255,.82),rgba(255,255,255,.35)),url("third.jpg") center/cover no-repeat}
+.btrack>div:nth-child(3n+2){background:linear-gradient(90deg,rgba(255,255,255,.82),rgba(255,255,255,.35)),url("fourth.png") center/cover no-repeat}
+.btrack>div:nth-child(3n){background:linear-gradient(90deg,rgba(255,255,255,.82),rgba(255,255,255,.35)),url("sec.png") center/cover no-repeat}
 .btrack .bt{font-size:17px;font-weight:800}
 .btrack .bs{font-size:12.5px;color:var(--ink2);margin-top:4px}
 .bdots{display:flex;gap:5px;justify-content:center;margin-top:9px}
