@@ -83,23 +83,13 @@ class AdminPaymentController extends Controller
                         ->where('product_id', $ci->product_id)
                         ->value('stock');
 
+                    // BARU: status konsinyasi TIDAK diubah di sini. Trigger database
+                    // sudah memindahkannya ke awaiting_ship. Selanjutnya: seller kirim
+                    // ke gudang, gudang cek, admin konfirmasi (prosedur baru).
                     if ($stock === 0) {
-                        DB::table('consignments')
-                            ->where('consignment_id', $ci->consignment_id)
-                            ->where('status', 'awaiting_ship')
-                            ->update([
-                                'status'     => 'settled',
-                                'settled_at' => now(),
-                            ]);
-
                         DB::table('products')
                             ->where('product_id', $ci->product_id)
                             ->update(['is_active' => false]);
-                    } else {
-                        DB::table('consignments')
-                            ->where('consignment_id', $ci->consignment_id)
-                            ->where('status', 'awaiting_ship')
-                            ->update(['status' => 'listed']);
                     }
                 }
             });

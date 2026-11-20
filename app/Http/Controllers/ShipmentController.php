@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 class ShipmentController extends Controller
 {
     private const FLAT_SHIPPING = 20000;
+
     public function index()
     {
         $shipments = DB::table('shipments')
@@ -18,7 +19,7 @@ class ShipmentController extends Controller
             ->get();
 
         $items = DB::table('shipment_items as si')
-            ->join('order_items as oi', 'oi.order_item_id', '=','si.order_item_id')
+            ->join('order_items as oi', 'oi.order_item_id', '=', 'si.order_item_id')
             ->join('products as p', 'p.product_id', '=', 'oi.product_id')
             ->whereIn('si.shipment_id', $shipments->pluck('shipment_id'))
             ->get([
@@ -52,21 +53,34 @@ class ShipmentController extends Controller
         return DB::transaction(function () use ($v, $ids, $userId) {
             $items = DB::table('order_items as oi')
                 ->join('orders as o', 'o.order_id', '=', 'oi.order_id')
+                ->leftJoin('consignments as c', 'c.consignment_id', '=', 'oi.consignment_id')
                 ->leftJoin('warehouse_holds as h', 'h.order_item_id', '=', 'oi.order_item_id')
                 ->leftJoin('shipment_items as si', 'si.order_item_id', '=', 'oi.order_item_id')
                 ->whereIn('oi.order_item_id', $ids)
                 ->where('o.user_id', $userId)
                 ->where('o.status', 'paid')
                 ->whereNull('si.shipment_item_id')
-                                ->where(function ($q) {
-                    $q->whereNull('h.hold_id')->orWhere('h.status', 'held');
+                ->where(function ($q) {
+                    // Barang biasa (bukan titipan): tanpa hold atau hold masih held
+                    $q->where(function ($n) {
+                        $n->whereNull('oi.consignment_id')
+                          ->where(function ($h) {
+                              $h->whereNull('h.hold_id')->orWhere('h.status', 'held');
+                          });
+                    })
+                    // Barang titipan: harus sudah sold dan hold gudang held
+                    ->orWhere(function ($t) {
+                        $t->whereNotNull('oi.consignment_id')
+                          ->where('c.status', 'sold')
+                          ->where('h.status', 'held');
+                    });
                 })
                 ->get(['oi.order_item_id', 'h.hold_id']);
 
             if ($items->count() !== count($ids)) {
                 return response()->json([
                     'status'  => 'error',
-                    'message' => 'Ada barang yang tidak bisa dikirim (bukan milikmu, belum lunas, atau sudah masuk kiriman).'
+                    'message' => 'Ada barang yang belum bisa dikirim (bukan milikmu, belum lunas, belum lolos cek gudang, atau sudah masuk kiriman).'
                 ], 422);
             }
 
@@ -75,7 +89,7 @@ class ShipmentController extends Controller
 
             do {
                 $code = 'USN-' . strtoupper(Str::random(5));
-            } while (DB::table('shipments')->where('claim_code',$code)->exists());
+            } while (DB::table('shipments')->where('claim_code', $code)->exists());
 
             $shipmentId = DB::table('shipments')->insertGetId([
                 'user_id'       => $userId,

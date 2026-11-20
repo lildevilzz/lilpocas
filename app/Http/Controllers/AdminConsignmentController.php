@@ -15,6 +15,7 @@ class AdminConsignmentController extends Controller
         $rows = DB::table('consignments as c')
             ->join('products as p', 'p.product_id', '=', 'c.product_id')
             ->join('users as u', 'u.user_id', '=', 'c.seller_id')
+            ->leftJoin('consignment_inspections as ci', 'ci.consignment_id', '=', 'c.consignment_id')
             ->where('c.status', $status)
             ->orderBy('c.consignment_id')
             ->select(
@@ -33,7 +34,10 @@ class AdminConsignmentController extends Controller
                 'p.type',
                 'p.origin_country',
                 'p.condition_grade',
-                'p.image_url'
+                'p.image_url',
+                'ci.result as inspect_result',
+                'ci.note as inspect_note',
+                'ci.confirmed_at as inspect_confirmed_at'
             )
             ->get();
 
@@ -48,6 +52,58 @@ class AdminConsignmentController extends Controller
     public function reject($id)
     {
         return $this->decide($id, 'rejected', 'Pengajuan ditolak.');
+    }
+
+    public function publish($id)
+    {
+        try {
+            DB::transaction(function () use ($id) {
+                DB::statement('CALL sp_admin_list_consignment(?, ?)', [(int) $id, (int) Auth::id()]);
+
+                $productId = DB::table('consignments')
+                    ->where('consignment_id', $id)
+                    ->value('product_id');
+
+                DB::table('products')
+                    ->where('product_id', $productId)
+                    ->update(['is_active' => true]);
+            });
+        } catch (\Illuminate\Database\QueryException $e) {
+            \Log::warning('publish consignment gagal: ' . $e->getMessage());
+            return response()->json(['status' => 'error', 'message' => 'Gagal menayangkan titipan.'], 422);
+        }
+
+        return response()->json(['status' => 'success', 'message' => 'Titipan ditayangkan di katalog.']);
+    }
+
+        public function confirm(Request $request, $id)
+    {
+        $note = trim((string) $request->input('note', ''));
+
+        try {
+            DB::statement('CALL sp_admin_confirm_inspection(?, ?, ?::varchar)', [
+                (int) $id,
+                (int) Auth::id(),
+                $note === '' ? null : $note,
+            ]);
+        } catch (\Illuminate\Database\QueryException $e) {
+            \Log::warning('konfirmasi inspeksi gagal: ' . $e->getMessage());
+            return response()->json(['status' => 'error', 'message' => 'Gagal mengonfirmasi hasil cek.'], 422);
+        }
+
+        return response()->json(['status' => 'success', 'message' => 'Hasil cek dikonfirmasi.']);
+    }
+
+        public function settle($id)
+    {
+        try {
+            DB::statement('CALL sp_settle_consignment(?, ?)', [(int) $id, (int) Auth::id()]);
+        } catch (\Illuminate\Database\QueryException $e) {
+            \Log::warning('settle consignment gagal: ' . $e->getMessage());
+            return response()->json(['status' => 'error', 'message' => 'Belum bisa di-settle. Pastikan kiriman ke buyer sudah delivered.'], 422);
+        }
+
+        return response()->json(['status' => 'success', 'message' => 'Titipan selesai, dana seller cair.']);
     }
 
     private function decide($id, string $newStatus, string $okMessage)

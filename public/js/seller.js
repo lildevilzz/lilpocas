@@ -29,14 +29,16 @@ var UNOFFICIAL_OPEN=false;
 /* status titipan: pending -> approved -> in_transit -> stored -> sold -> settled */
 var ST={
  pending:{t:"Nunggu ACC admin",cls:"",w:10},
- approved:{t:"Di-ACC · siap kirim",cls:"pink",w:30},
- in_transit:{t:"Otw ke gudang",cls:"pink",w:50},
+ approved:{t:"Di-ACC - nunggu ditayangkan",cls:"pink",w:25},
+ listed:{t:"Tayang di katalog",cls:"pink",w:40},
+ awaiting_ship:{t:"Ada yang beli - siap kirim",cls:"pink",w:55},
+ in_transit:{t:"Otw / dicek gudang",cls:"pink",w:70},
  stored:{t:"Aman di gudang",cls:"pink",w:70},
- sold:{t:"Laku · dana diproses",cls:"ink",w:88},
+ sold:{t:"Laku - dana diproses",cls:"ink",w:88},
  settled:{t:"Dana cair",cls:"ok",w:100},
- rejected:{t:"Ditolak admin",cls:"",w:0}
+ rejected:{t:"Ditolak",cls:"",w:0}
 };
-var ORDER=["pending","approved","in_transit","stored","settled","rejected"];
+var ORDER=["pending","approved","listed","awaiting_ship","in_transit","sold","settled","rejected"];
 
 var rp=function(n){return "Rp"+n.toLocaleString("id-ID")};
 var rnd5=function(){var s="ABCDEFGHJKMNPQRSTUVWXYZ23456789",r="",i;for(i=0;i<5;i++)r+=s[Math.floor(Math.random()*s.length)];return r};
@@ -99,7 +101,7 @@ function gate(){
 
 var SES=null,SL=null;
 function dataKey(u){return "pc_seller_"+u}
-var DBST={pending:"pending",approved:"approved",in_transit:"in_transit",listed:"stored",settled:"settled",rejected:"rejected"};
+var DBST={pending:"pending",approved:"approved",in_transit:"in_transit",settled:"settled",rejected:"rejected"};
 function fmtDB(s){if(!s)return "";var d=new Date(String(s).replace(" ","T"));return isNaN(d.getTime())?"":fmtD(d)}
 function loadItems(cb){
  fetch("/api/seller/consignments",{headers:{"Accept":"application/json"}}).then(function(r){return r.json()}).then(function(j){
@@ -202,9 +204,9 @@ V.dash=function(){
  });
  return '<div class="pagehead"><h1>Halo, '+esc(SES.username)+'</h1><span class="c"></span></div>'+
  '<div class="statgrid stag" style="margin-bottom:12px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px">'+
-  stat("Nunggu ACC",byStatus("pending").length)+
-  stat("Siap kirim & otw",byStatus("approved").length+byStatus("in_transit").length)+
-  stat("Aman di gudang",byStatus("stored").length)+
+  stat("Nunggu admin",byStatus("pending").length+byStatus("approved").length)+
+  stat("Tayang di katalog",byStatus("listed").length)+
+  stat("Siap kirim & otw",byStatus("awaiting_ship").length+byStatus("in_transit").length)+
   stat("Sudah laku",sold.length+sett.length)+
  '</div>'+
  '<div class="panel pad" style="margin-bottom:12px"><h2>Pendapatan kamu</h2><div class="bignum">'+rp(earned())+'</div>'+
@@ -287,10 +289,14 @@ function card(it){
  if(it.status==="pending"){
   extra="diajukan "+it.created;
  }else if(it.status==="approved"){
+  extra="di-ACC admin - nunggu ditayangkan";
+ }else if(it.status==="listed"){
+  extra="tayang di katalog";
+ }else if(it.status==="awaiting_ship"){
   btns='<button type="button" class="btn sm" data-resi="'+it.id+'">Input resi ke gudang</button>';
-  extra="di-ACC admin";
+  extra="ada yang beli - kirim ke gudang";
  }else if(it.status==="in_transit"){
-  btns='<button type="button" class="btn ghost sm" data-resi="'+it.id+'">Ubah resi</button>';
+  btns='';
   extra="resi "+esc(it.resi||"—");
  }else if(it.status==="stored"){
   extra="aman di gudang · tayang di katalog";
@@ -505,7 +511,7 @@ function doResi(id){
  var r=($("rsInput").value||"").trim();
  if(r.length<5){$("rsInput").classList.add("err");toast("Resi kayaknya belum lengkap");return}
  SL.resi=SL.resi||{};
- if(it.status!=="approved"){
+ if(it.status!=="awaiting_ship"){
   SL.resi[id]=r;slSave();closeSheet();
   toast("Resi diperbarui");
   loadItems(function(){softRender()});

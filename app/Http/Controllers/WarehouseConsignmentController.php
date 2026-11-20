@@ -1,8 +1,8 @@
 <?php
 
 namespace App\Http\Controllers;
-
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class WarehouseConsignmentController extends Controller
@@ -39,40 +39,31 @@ class WarehouseConsignmentController extends Controller
         return response()->json(['status' => 'success', 'data' => $rows]);
     }
     
-    public function receive($id)
+    public function inspect(Request $request, $id)
     {
-        return DB::transaction(function () use ($id) {
-            $c = DB::table('consignments')
-                ->where('consignment_id', $id)
-                ->lockForUpdate()
-                ->first();
+        $result = $request->input('result');
+        $note = trim((string) $request->input('note', ''));
 
-            if (!$c) {
-                return response()->json([
-                    'status'  => 'error',
-                    'message' => 'Titipan tidak ditemukan.'
-                ], 404);
-            }
+        if (!in_array($result, ['good', 'damaged'], true)) {
+            return response()->json(['status' => 'error', 'message' => 'Hasil cek harus good atau damaged.'], 422);
+        }
 
-            if ($c->status !== 'in_transit') {
-                return response()->json([
-                    'status'  => 'error',
-                    'message' => 'Titipan ini tidak sedang dalam perjalanan ke gudang.'
-                ], 422);
-            }
+        if ($result === 'damaged' && $note === '') {
+            return response()->json(['status' => 'error', 'message' => 'Barang rusak wajib diberi catatan.'], 422);
+        }
 
-            DB::table('consignments')
-                ->where('consignment_id', $id)
-                ->update(['status' => 'listed']);
-
-            DB::table('products')
-                ->where('product_id', $c->product_id)
-                ->update(['is_active' => true]);
-
-            return response()->json([
-                'status'  => 'success',
-                'message' => 'Barang diterima gudang dan sekarang tayang di katalog.'
+        try {
+            DB::statement('CALL sp_wh_record_inspection(?, ?, ?, ?::text)', [
+                (int) $id,
+                (int) Auth::id(),
+                $result,
+                $note === '' ? null : $note,
             ]);
-        });
+        } catch (\Illuminate\Database\QueryException $e) {
+            \Log::warning('inspeksi gudang gagal: ' . $e->getMessage());
+            return response()->json(['status' => 'error', 'message' => 'Gagal mencatat hasil cek.'], 422);
+        }
+
+        return response()->json(['status' => 'success', 'message' => 'Hasil cek tercatat, nunggu konfirmasi admin.']);
     }
 }

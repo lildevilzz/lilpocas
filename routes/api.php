@@ -80,7 +80,7 @@ Route::middleware('role:2')->prefix('seller')->group(function () {
 
 Route::middleware('role:4')->prefix('warehouse')->group(function () {
     Route::get('/consignments', [\App\Http\Controllers\WarehouseConsignmentController::class, 'index']);
-    Route::post('/consignments/{id}/receive', [\App\Http\Controllers\WarehouseConsignmentController::class, 'receive']);
+    Route::post('/consignments/{id}/inspect', [\App\Http\Controllers\WarehouseConsignmentController::class, 'inspect']);
 
     Route::get('/shipments', [\App\Http\Controllers\WarehouseShipmentController::class, 'index']);
     Route::post('/shipments/{id}/pack', [\App\Http\Controllers\WarehouseShipmentController::class, 'pack']);
@@ -96,6 +96,9 @@ Route::middleware('role:3')->prefix('admin')->group(function () {
     Route::get('/consignments', [\App\Http\Controllers\AdminConsignmentController::class, 'index']);
     Route::post('/consignments/{id}/approve', [\App\Http\Controllers\AdminConsignmentController::class, 'approve']);
     Route::post('/consignments/{id}/reject', [\App\Http\Controllers\AdminConsignmentController::class, 'reject']);
+    Route::post('/consignments/{id}/publish', [\App\Http\Controllers\AdminConsignmentController::class, 'publish']);
+     Route::post('/consignments/{id}/confirm', [\App\Http\Controllers\AdminConsignmentController::class, 'confirm']);
+    Route::post('/consignments/{id}/settle', [\App\Http\Controllers\AdminConsignmentController::class, 'settle']);
     Route::get('/wtb', [\App\Http\Controllers\WtbController::class, 'adminIndex']);
 
     Route::get('/reports/monthly-sales', function () {

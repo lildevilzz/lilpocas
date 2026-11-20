@@ -123,7 +123,7 @@ V.dash=function(){
 V.inb=function(){
  var rows=INB.map(function(c){
   return '<div class="srow"><div class="ith" style="overflow:hidden;padding:0">'+(c.image_url?'<a href="/storage/'+encodeURI(c.image_url)+'" target="_blank" rel="noopener"><img src="/storage/'+encodeURI(c.image_url)+'" alt="foto" style="width:100%;height:100%;object-fit:cover;display:block"></a>':'KSN')+'</div><div class="grow"><div class="mname">'+esc(c.product_name)+'</div><div class="mono" style="margin-top:3px">'+esc(c.product_code)+' · seller #'+c.seller_id+'</div>'+
-  '<div class="rowbtns" style="margin-top:9px"><button type="button" class="btn sm" data-recv="'+c.consignment_id+'">Terima &amp; tayangkan</button></div></div>'+
+  '<div class="rowbtns" style="margin-top:9px"><button type="button" class="btn sm" data-good="'+c.consignment_id+'">Bagus</button><button type="button" class="btn ghost sm" data-bad="'+c.consignment_id+'">Rusak</button></div></div>'+
   '<div class="rcol"><div class="price">'+rp(c.agreed_price)+'</div><span class="chip pink">Otw ke gudang</span></div></div>';
  }).join("")||emptyBox("Tidak ada titipan yang sedang dalam perjalanan.");
  return head("Titipan masuk",INB.length+" paket")+'<p class="fine" style="margin-top:0">Cek barangnya dulu. Setelah diterima, produk langsung tayang di katalog.</p>'+rows;
@@ -178,8 +178,13 @@ function doShip(id){
 }
 
 /* ===== AKSI ===== */
-function recv(id){
- api("/api/warehouse/consignments/"+id+"/receive","POST").then(function(x){
+function inspectAct(id,result){
+ var note="";
+ if(result==="damaged"){
+  note=(window.prompt("Catatan kerusakan (wajib diisi):")||"").trim();
+  if(!note){toast("Barang rusak wajib diberi catatan");return}
+ }
+ api("/api/warehouse/consignments/"+id+"/inspect","POST",{result:result,note:note}).then(function(x){
   toast(x.j.message||(x.ok?"Berhasil":"Gagal"));
   if(x.ok)refreshAll();
  }).catch(function(){toast("Gagal terhubung ke server")});
@@ -202,7 +207,8 @@ document.addEventListener("click",function(e){
  if(t.closest("[data-logout]")){doLogout();return}
  if(t.closest("[data-refresh]")){refreshAll();toast("Data dimuat ulang");return}
  if((el=t.closest("[data-seg]"))){var p=el.getAttribute("data-seg").split(":");SS[p[0]]=p[1];loadOut(function(){softRender()});return}
- if((el=t.closest("[data-recv]"))){recv(el.getAttribute("data-recv"));return}
+ if((el=t.closest("[data-good]"))){inspectAct(el.getAttribute("data-good"),"good");return}
+ if((el=t.closest("[data-bad]"))){inspectAct(el.getAttribute("data-bad"),"damaged");return}
  if((el=t.closest("[data-pack]"))){shipAct(el.getAttribute("data-pack"),"pack");return}
  if((el=t.closest("[data-shipsheet]"))){openShip(el.getAttribute("data-shipsheet"));return}
  if((el=t.closest("[data-doship]"))){doShip(el.getAttribute("data-doship"));return}

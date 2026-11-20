@@ -113,7 +113,7 @@ function header(){
 function stat(k,v){return '<div class="stat"><div class="sk">'+k+'</div><div class="sv">'+v+'</div></div>'}
 function seg(key,opts){return '<div class="seg" style="margin-bottom:14px">'+opts.map(function(o){return '<button type="button" class="'+(SS[key]===o[0]?"on":"")+'" data-seg="'+key+':'+o[0]+'">'+o[1]+'</button>'}).join("")+'</div>'}
 function head(t,c){return '<div class="pagehead"><h1>'+t+'</h1><span class="c">'+(c||"")+'</span></div>'}
-var CST={pending:["Nunggu ACC","pink"],approved:["Di-ACC","ink"],in_transit:["Otw ke gudang","ink"],listed:["Tayang","ok"],settled:["Dana cair","ok"],rejected:["Ditolak",""]};
+var CST={pending:["Nunggu ACC","pink"],approved:["Di-ACC","ink"],in_transit:["Otw ke gudang","ink"],listed:["Tayang","ok"],awaiting_ship:["Nunggu kirim","pink"],sold:["Laku","ok"],settled:["Dana cair","ok"],rejected:["Ditolak",""]};
 function cchip(st){var c=CST[st]||[st,""];return '<span class="chip '+c[1]+'">'+c[0]+'</span>'}
 function payItems(p){
  var a=(p.items||[]).map(function(i){return esc(i.product_name)+(i.qty>1?" ×"+i.qty:"")});
@@ -158,11 +158,15 @@ V.trx=function(){
 V.con=function(){
  var rows=CON.map(function(c){
   var btns=c.status==="pending"?'<div class="rowbtns" style="margin-top:9px"><button type="button" class="btn sm" data-cok="'+c.consignment_id+'">ACC</button><button type="button" class="btn ghost sm" data-cno="'+c.consignment_id+'">Tolak</button></div>':"";
-  return '<div class="srow"><div class="ith" style="overflow:hidden;padding:0">'+(c.image_url?'<a href="/storage/'+encodeURI(c.image_url)+'" target="_blank" rel="noopener"><img src="/storage/'+encodeURI(c.image_url)+'" alt="foto" style="width:100%;height:100%;object-fit:cover;display:block"></a>':'KSN')+'</div><div class="grow"><div class="mname">'+esc(c.product_name)+'</div><div class="ss">@'+esc(c.seller_username)+' · '+esc(c.condition_grade)+' · '+esc(c.origin_country)+' · '+esc(c.type)+'</div><div class="mono" style="margin-top:3px">'+esc(c.product_code)+' · diajukan '+fWhen(c.submitted_at)+'</div>'+btns+'</div>'+
+  if(c.status==="approved")btns='<div class="rowbtns" style="margin-top:9px"><button type="button" class="btn sm" data-cpub="'+c.consignment_id+'">Tayangkan</button></div>';
+  if(c.status==="in_transit"&&c.inspect_result&&!c.inspect_confirmed_at)btns='<div class="mono" style="margin-top:6px">Hasil cek gudang: '+(c.inspect_result==="good"?"BAGUS":"RUSAK")+(c.inspect_note?" - "+esc(c.inspect_note):"")+'</div><div class="rowbtns" style="margin-top:9px"><button type="button" class="btn sm" data-cconf="'+c.consignment_id+'">Konfirmasi</button></div>';
+  if(c.status==="in_transit"&&!c.inspect_result)btns='<div class="mono" style="margin-top:6px">Belum dicek gudang</div>';
+  if(c.status==="sold")btns='<div class="rowbtns" style="margin-top:9px"><button type="button" class="btn sm" data-cset="'+c.consignment_id+'">Settle</button></div>';
+  return '<div class="srow">...<div class="ith" style="overflow:hidden;padding:0">'+(c.image_url?'<a href="/storage/'+encodeURI(c.image_url)+'" target="_blank" rel="noopener"><img src="/storage/'+encodeURI(c.image_url)+'" alt="foto" style="width:100%;height:100%;object-fit:cover;display:block"></a>':'KSN')+'</div><div class="grow"><div class="mname">'+esc(c.product_name)+'</div><div class="ss">@'+esc(c.seller_username)+' · '+esc(c.condition_grade)+' · '+esc(c.origin_country)+' · '+esc(c.type)+'</div><div class="mono" style="margin-top:3px">'+esc(c.product_code)+' · diajukan '+fWhen(c.submitted_at)+'</div>'+btns+'</div>'+
   '<div class="rcol"><div class="price">'+rp(c.agreed_price)+'</div><div class="mono">katalog '+rp(c.price)+'</div>'+cchip(c.status)+'</div></div>';
  }).join("")||'<div class="panel"><div class="empty">Tidak ada titipan di status ini.</div></div>';
  return head("Titipan",CON.length+" barang")+
- seg("con",[["pending","Nunggu ACC"],["approved","Di-ACC"],["in_transit","Otw gudang"],["listed","Tayang"],["settled","Dana cair"],["rejected","Ditolak"]])+rows;
+ seg("con",[["pending","Nunggu ACC"],["approved","Siap tayang"],["listed","Tayang"],["awaiting_ship","Nunggu kirim"],["in_transit","Otw gudang"],["sold","Laku"],["settled","Dana cair"],["rejected","Ditolak"]])+rows;
 };
 
 /* ===== REQUEST WTB ===== */
@@ -436,6 +440,24 @@ function conAct(id,ok){
   if(x.ok)refreshAll();
  }).catch(function(){toast("Gagal terhubung ke server")});
 }
+function conPub(id){
+ api("/api/admin/consignments/"+id+"/publish","POST").then(function(x){
+  toast(x.j.message||(x.ok?"Berhasil":"Gagal"));
+  if(x.ok)refreshAll();
+ }).catch(function(){toast("Gagal terhubung ke server")});
+}
+function conConfirm(id){
+ api("/api/admin/consignments/"+id+"/confirm","POST").then(function(x){
+  toast(x.j.message||(x.ok?"Berhasil":"Gagal"));
+  if(x.ok)refreshAll();
+ }).catch(function(){toast("Gagal terhubung ke server")});
+}
+function conSettle(id){
+ api("/api/admin/consignments/"+id+"/settle","POST").then(function(x){
+  toast(x.j.message||(x.ok?"Berhasil":"Gagal"));
+  if(x.ok)refreshAll();
+ }).catch(function(){toast("Gagal terhubung ke server")});
+}
 function doLogout(){
  try{sessionStorage.removeItem("pc_session")}catch(err){}
  fetch("/api/logout",{method:"POST",headers:{"Accept":"application/json"}}).catch(function(){}).then(function(){window.location.href="/"});
@@ -452,6 +474,9 @@ document.addEventListener("click",function(e){
  if((el=t.closest("[data-vfy]"))){payAct(el.getAttribute("data-vfy"),true);return}
  if((el=t.closest("[data-rjt]"))){payAct(el.getAttribute("data-rjt"),false);return}
  if((el=t.closest("[data-ord]"))){openPay(el.getAttribute("data-ord"));return}
+ if((el=t.closest("[data-cset]"))){conSettle(el.getAttribute("data-cset"));return}
+ if((el=t.closest("[data-cconf]"))){conConfirm(el.getAttribute("data-cconf"));return}
+ if((el=t.closest("[data-cpub]"))){conPub(el.getAttribute("data-cpub"));return}
  if((el=t.closest("[data-cok]"))){conAct(el.getAttribute("data-cok"),true);return}
  if((el=t.closest("[data-cno]"))){conAct(el.getAttribute("data-cno"),false);return}
  if(t.closest("[data-padd]")){openPrd(null);return}
