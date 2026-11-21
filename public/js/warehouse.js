@@ -126,7 +126,7 @@ V.inb=function(){
   '<div class="rowbtns" style="margin-top:9px"><button type="button" class="btn sm" data-good="'+c.consignment_id+'">Bagus</button><button type="button" class="btn ghost sm" data-bad="'+c.consignment_id+'">Rusak</button></div></div>'+
   '<div class="rcol"><div class="price">'+rp(c.agreed_price)+'</div><span class="chip pink">Otw ke gudang</span></div></div>';
  }).join("")||emptyBox("Tidak ada titipan yang sedang dalam perjalanan.");
- return head("Titipan masuk",INB.length+" paket")+'<p class="fine" style="margin-top:0">Cek barangnya dulu. Setelah diterima, produk langsung tayang di katalog.</p>'+rows;
+ return head("Titipan masuk",INB.length+" paket")+'<p class="fine" style="margin-top:0">Cek barangnya, lalu catat Bagus atau Rusak. Admin yang mengonfirmasi hasilnya.</p>'+rows;
 };
 
 V.stk=function(){
@@ -178,16 +178,25 @@ function doShip(id){
 }
 
 /* ===== AKSI ===== */
-function inspectAct(id,result){
- var note="";
- if(result==="damaged"){
-  note=(window.prompt("Catatan kerusakan (wajib diisi):")||"").trim();
-  if(!note){toast("Barang rusak wajib diberi catatan");return}
- }
+function inspectAct(id,result,note){
+ if(result==="damaged"&&note===undefined){openBad(id);return}
+ note=note||"";
  api("/api/warehouse/consignments/"+id+"/inspect","POST",{result:result,note:note}).then(function(x){
   toast(x.j.message||(x.ok?"Berhasil":"Gagal"));
   if(x.ok)refreshAll();
  }).catch(function(){toast("Gagal terhubung ke server")});
+}
+function openBad(id){
+ openSheet('<div style="font-weight:800;font-size:19px;margin-bottom:10px">Barang rusak</div>'+
+  '<div class="field"><label class="l">Catatan kerusakan *</label><input class="f" id="wsNote" placeholder="mis. sudut lecet" autocomplete="off"></div>'+
+  '<button type="button" class="btn full" data-dobad="'+esc(String(id))+'" style="margin-bottom:8px">Catat rusak</button>'+
+  '<button type="button" class="btn ghost full" data-sheet-close>Batal</button>');
+}
+function doBad(id){
+ var note=($("wsNote").value||"").trim();
+ if(!note){$("wsNote").classList.add("err");toast("Barang rusak wajib diberi catatan");return}
+ closeSheet();
+ inspectAct(id,"damaged",note);
 }
 function shipAct(id,path){
  api("/api/warehouse/shipments/"+id+"/"+path,"POST").then(function(x){
@@ -209,6 +218,7 @@ document.addEventListener("click",function(e){
  if((el=t.closest("[data-seg]"))){var p=el.getAttribute("data-seg").split(":");SS[p[0]]=p[1];loadOut(function(){softRender()});return}
  if((el=t.closest("[data-good]"))){inspectAct(el.getAttribute("data-good"),"good");return}
  if((el=t.closest("[data-bad]"))){inspectAct(el.getAttribute("data-bad"),"damaged");return}
+ if((el=t.closest("[data-dobad]"))){doBad(el.getAttribute("data-dobad"));return}
  if((el=t.closest("[data-pack]"))){shipAct(el.getAttribute("data-pack"),"pack");return}
  if((el=t.closest("[data-shipsheet]"))){openShip(el.getAttribute("data-shipsheet"));return}
  if((el=t.closest("[data-doship]"))){doShip(el.getAttribute("data-doship"));return}
