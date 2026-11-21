@@ -211,5 +211,12 @@ TO lilpocas_admin;
 
 
 -- ============================================
+-- 5. TABEL PEMERIKSAAN GUDANG (patch Nathan)
+-- ============================================
+GRANT SELECT ON consignment_inspections
+TO lilpocas_admin, lilpocas_seller, lilpocas_warehouse;
+
+
+-- ============================================
 -- SELESAI
 -- ============================================
