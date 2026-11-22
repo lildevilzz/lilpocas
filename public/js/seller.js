@@ -174,7 +174,7 @@ function header(){
  }
  var pills="";TABS.forEach(function(t){pills+='<button type="button" class="'+(cur===t[0]?"on":"")+'" data-go="'+t[0]+'">'+t[1]+'</button>'});
  var tabs="";TABS.forEach(function(t){tabs+='<button type="button" class="tab '+(cur===t[0]?"on":"")+'" data-go="'+t[0]+'"><i>'+t[2]+'</i>'+t[1]+'</button>'});
- hdr.innerHTML='<header><div class="hd"><div class="logo" data-go="dash"><span>LIL</span><b>POCAS</b></div><span class="tag">@'+esc(SES.username)+' · SELLER</span><div class="navpills">'+pills+'</div><div class="icons"><a class="ibtn" href="'+WA+'" target="_blank" title="WhatsApp Admin">'+I.wa+'</a><button type="button" class="ibtn '+(cur==="profil"?"on":"")+'" data-go="profil" title="Profil & rekening">'+I.user+'</button></div></div></header>';
+ hdr.innerHTML='<header><div class="hd"><div class="logo" data-go="dash"><span>LIL</span><b>POCAS</b></div><span class="tag">@'+esc(SES.username)+' · SELLER</span><div class="navpills">'+pills+'</div><div class="icons"><a class="btn ghost sm" href="/" title="Kembali ke Buyer">Buyer</a><a class="ibtn" href="'+WA+'" target="_blank" title="WhatsApp Admin">'+I.wa+'</a><button type="button" class="ibtn '+(cur==="profil"?"on":"")+'" data-go="profil" title="Profil & rekening">'+I.user+'</button></div></div></header>';
  tabbar.innerHTML=tabs;
 }
 

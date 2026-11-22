@@ -24,7 +24,7 @@
   function sync(){
     var icons = document.querySelector('#hdr .icons');
     var loggedIn = false;
-    try { loggedIn = !!JSON.parse(localStorage.getItem('pc_session') || 'null'); } catch(e) {}
+    try { loggedIn = !!JSON.parse(sessionStorage.getItem('pc_session') || 'null'); } catch(e) {}
     // tombol Seller cuma buat yang sudah login (satu akun, dua peran)
     if(!icons || !loggedIn){ btn.style.display = 'none'; return; }
     if(btn.parentNode !== icons) icons.insertBefore(btn, icons.firstChild);
