@@ -93,7 +93,8 @@ GRANT SELECT ON
     shipments,
     shipment_items,
     warehouse_holds,
-    v_user_points
+    v_user_points,
+    consignment_inspections
 TO lilpocas_seller;
 
 GRANT INSERT ON
@@ -153,7 +154,8 @@ GRANT SELECT ON
     order_items,
     members,
     eras,
-    categories
+    categories,
+    consignment_inspections
 TO lilpocas_warehouse;
 
 GRANT UPDATE ON
@@ -189,7 +191,9 @@ GRANT SELECT ON
     orders,
     order_items,
     consignments,
-    buy_requests
+    buy_requests,
+    seller_profiles,
+    consignment_inspections
 TO lilpocas_admin;
 
 GRANT INSERT ON products TO lilpocas_admin;
@@ -208,13 +212,6 @@ TO lilpocas_admin;
 
 GRANT USAGE ON SEQUENCE products_product_id_seq
 TO lilpocas_admin;
-
-
--- ============================================
--- 5. TABEL PEMERIKSAAN GUDANG (patch Nathan)
--- ============================================
-GRANT SELECT ON consignment_inspections
-TO lilpocas_admin, lilpocas_seller, lilpocas_warehouse;
 
 
 -- ============================================

@@ -15,6 +15,7 @@ class AdminConsignmentController extends Controller
         $rows = DB::table('consignments as c')
             ->join('products as p', 'p.product_id', '=', 'c.product_id')
             ->join('users as u', 'u.user_id', '=', 'c.seller_id')
+            ->leftJoin('seller_profiles as sp', 'sp.user_id', '=', 'c.seller_id')
             ->leftJoin('consignment_inspections as ci', 'ci.consignment_id', '=', 'c.consignment_id')
             ->where('c.status', $status)
             ->orderBy('c.consignment_id')
@@ -26,6 +27,7 @@ class AdminConsignmentController extends Controller
                 'c.submitted_at',
                 'c.approved_by',
                 'u.username as seller_username',
+                'sp.shop_name as seller_shop',
                 'p.product_id',
                 'p.product_code',
                 'p.product_name',

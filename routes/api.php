@@ -111,7 +111,12 @@ Route::middleware('role:3')->prefix('admin')->group(function () {
         return response()->json(DB::table('v_supply_recap')->get());
     });
     Route::get('/reports/settlement', function () {
-        return response()->json(DB::table('v_consigner_settlement')->get());
+        return response()->json(
+            DB::table('v_consigner_settlement as v')
+                ->leftJoin('seller_profiles as sp', 'sp.user_id', '=', 'v.seller_id')
+                ->select('v.*', 'sp.shop_name')
+                ->get()
+        );
     });
 
     Route::get('/reports/sales-summary', function (\Illuminate\Http\Request $request) {

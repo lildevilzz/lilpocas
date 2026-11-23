@@ -162,7 +162,7 @@ V.con=function(){
   if(c.status==="in_transit"&&c.inspect_result&&!c.inspect_confirmed_at)btns='<div class="mono" style="margin-top:6px">Hasil cek gudang: '+(c.inspect_result==="good"?"BAGUS":"RUSAK")+(c.inspect_note?" - "+esc(c.inspect_note):"")+'</div><div class="rowbtns" style="margin-top:9px"><button type="button" class="btn sm" data-cconf="'+c.consignment_id+'">Konfirmasi</button></div>';
   if(c.status==="in_transit"&&!c.inspect_result)btns='<div class="mono" style="margin-top:6px">Belum dicek gudang</div>';
   if(c.status==="sold")btns='<div class="rowbtns" style="margin-top:9px"><button type="button" class="btn sm" data-cset="'+c.consignment_id+'">Settle</button></div>';
-  return '<div class="srow">...<div class="ith" style="overflow:hidden;padding:0">'+(c.image_url?'<a href="/storage/'+encodeURI(c.image_url)+'" target="_blank" rel="noopener"><img src="/storage/'+encodeURI(c.image_url)+'" alt="foto" style="width:100%;height:100%;object-fit:cover;display:block"></a>':'KSN')+'</div><div class="grow"><div class="mname">'+esc(c.product_name)+'</div><div class="ss">@'+esc(c.seller_username)+' · '+esc(c.condition_grade)+' · '+esc(c.origin_country)+' · '+esc(c.type)+'</div><div class="mono" style="margin-top:3px">'+esc(c.product_code)+' · diajukan '+fWhen(c.submitted_at)+'</div>'+btns+'</div>'+
+  return '<div class="srow">...<div class="ith" style="overflow:hidden;padding:0">'+(c.image_url?'<a href="/storage/'+encodeURI(c.image_url)+'" target="_blank" rel="noopener"><img src="/storage/'+encodeURI(c.image_url)+'" alt="foto" style="width:100%;height:100%;object-fit:cover;display:block"></a>':'KSN')+'</div><div class="grow"><div class="mname">'+esc(c.product_name)+'</div><div class="ss">@'+esc(c.seller_username)+(c.seller_shop?' ('+esc(c.seller_shop)+')':'')+' · '+esc(c.condition_grade)+' · '+esc(c.origin_country)+' · '+esc(c.type)+'</div><div class="mono" style="margin-top:3px">'+esc(c.product_code)+' · diajukan '+fWhen(c.submitted_at)+'</div>'+btns+'</div>'+
   '<div class="rcol"><div class="price">'+rp(c.agreed_price)+'</div><div class="mono">katalog '+rp(c.price)+'</div>'+cchip(c.status)+'</div></div>';
  }).join("")||'<div class="panel"><div class="empty">Tidak ada titipan di status ini.</div></div>';
  return head("Titipan",CON.length+" barang")+
@@ -323,6 +323,8 @@ function downloadSum(){
  (SUM.top||[]).forEach(function(p){H+=row([p.product_name,p.qty,rpn(p.total)],S)});
  H+=sec("Status pembayaran")+row(["Status","Jumlah order",""],HD);
  (SUM.status||[]).forEach(function(s){H+=row([STL[s.status]||s.status,s.jumlah,""],S)});
+ H+=sec("Settlement konsinyasi")+row(["Seller","Toko","Produk","Settlement"],HD);
+ ((REP&&REP.settlement)||[]).forEach(function(s){H+=row(["@"+s.username,s.shop_name||"-",s.product_name,rpn(s.settlement)],S)});
  H+='</table></body></html>';
  var b=new Blob(["\ufeff"+H],{type:"application/vnd.ms-excel;charset=utf-8"});
  var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="laporan-penjualan-"+r.fs+"_"+r.ts+".xls";
