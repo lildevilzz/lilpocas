@@ -38,7 +38,7 @@ var REWARDS=[
  {id:4,name:"Binder Photocard A5",sub:"20 pocket LIL POCAS",code:"BD",cost:250,stock:3}
 ];
 var BANNERS=[
- {t:"Restock jumat ini",s:"Photocard Romance: Untold masuk lagi, siapin saldo"},
+ {t:"Restock Jumat ini",s:"Photocard Romance: Untold kembali tersedia, siapkan saldo kamu"},
  {t:"Freebies baru",s:"Binder A5 bisa ditukar 250 poin mulai sekarang"},
  {t:"Gabung kirim, hemat ongkir",s:"Tumpuk beberapa kartu di gudang, checkout sekalian"}
 ];
@@ -191,13 +191,13 @@ V.landing=function(){
  var pop=CARDS.slice(0,4).map(tile).join("");
  var s=session();
  var heroBtn='<button type="button" class="btn" data-go="'+(s?"browse":"signup")+'">'+(s?"Buka Katalog":"Buat akun")+"</button>";
- return '<div class="hero"><div class="l"><h1>Nyari photocard tanpa harus ribet nyari sellernya? Lil Pocas hadir untukmu!</h1><p>'+(s?"Halo lagi, <b>"+s.username+"</b>! Siap ngincer pc baru hari ini? ":"")+'Official dan unofficial dari KR sampai Barat. Setiap kartu dicek kondisinya lebih dulu, minus diumumin jujur, kamu beli tenang.</p><div class="rowbtns">'+heroBtn+(s?"":'<button type="button" class="btn ghost" data-go="login">Log In</button>')+'</div></div><div class="r"><div style="font-size:44px;font-weight:800;color:var(--pink2)">LIL<br>POCAS</div></div></div>'+
+ return '<div class="hero"><div class="l"><h1>Mencari photocard tanpa repot mencari seller? Lil Pocas hadir untukmu!</h1><p>'+(s?"Selamat datang kembali, <b>"+s.username+"</b>! Siap berburu pc baru hari ini? ":"")+'Official dan unofficial dari KR sampai Barat. Setiap kartu dicek kondisinya lebih dulu dan minusnya dijelaskan dengan jujur, jadi kamu bisa berbelanja dengan tenang.</p><div class="rowbtns">'+heroBtn+(s?"":'<button type="button" class="btn ghost" data-go="login">Log In</button>')+'</div></div><div class="r"><div style="font-size:44px;font-weight:800;color:var(--pink2)">LIL<br>POCAS</div></div></div>'+
  '<div class="gstrip" style="margin-top:16px"><button type="button" class="pill on">ENHYPEN</button>'+soonPills()+'</div>'+
- '<div class="feat stag"><div class="panel"><div class="fic">'+I.box+'</div><h2 style="margin:0 0 4px">Kondisi terjamin</h2><div class="ss">Setiap kartu diperiksa sebelum berangkat ke kamu. Kondisi ditulis apa adanya.</div></div><div class="panel"><div class="fic">'+I.heart+'</div><h2 style="margin:0 0 4px">Wishlist nabung</h2><div class="ss">Budget mepet? Simpan pc-nya, nabung pelan-pelan, ambil pas udah cukup.</div></div><div class="panel"><div class="fic">'+I.gift+'</div><h2 style="margin:0 0 4px">Poin dan freebies</h2><div class="ss">Tiap Rp1.000 = 1 poin. Kumpul 100 poin tuker stiker, gantungan kunci, dan teman-temannya.</div></div></div>'+
- '<h2>Alurnya semudah ini</h2><div class="how stag"><div class="panel"><div class="hnum">1</div><div class="st" style="margin-top:4px">Pilih kartu</div><div class="ss">Filter sesuka hati: era, member, kondisi.</div></div><div class="panel"><div class="hnum">2</div><div class="st" style="margin-top:4px">Bayar QRIS</div><div class="ss">Upload bukti, kami verifikasi.</div></div><div class="panel"><div class="hnum">3</div><div class="st" style="margin-top:4px">Nongkrong di gudang</div><div class="ss">Kartu diamanin dulu di gudang kami.</div></div><div class="panel"><div class="hnum">4</div><div class="st" style="margin-top:4px">Kirim sesukamu</div><div class="ss">Gabung beberapa kartu biar hemat, atau langsung jalan.</div></div></div>'+
+ '<div class="feat stag"><div class="panel"><div class="fic">'+I.box+'</div><h2 style="margin:0 0 4px">Kondisi terjamin</h2><div class="ss">Setiap kartu diperiksa sebelum dikirim ke kamu. Kondisi dijelaskan apa adanya.</div></div><div class="panel"><div class="fic">'+I.heart+'</div><h2 style="margin:0 0 4px">Wishlist tabungan</h2><div class="ss">Budget terbatas? Simpan pc-nya, menabung sedikit demi sedikit, lalu ambil saat dana sudah cukup.</div></div><div class="panel"><div class="fic">'+I.gift+'</div><h2 style="margin:0 0 4px">Poin dan freebies</h2><div class="ss">Tiap Rp1.000 = 1 poin. Kumpulkan 100 poin untuk ditukar dengan stiker, gantungan kunci, dan lainnya.</div></div></div>'+
+ '<h2>Alurnya semudah ini</h2><div class="how stag"><div class="panel"><div class="hnum">1</div><div class="st" style="margin-top:4px">Pilih kartu</div><div class="ss">Filter berdasarkan era, member, atau kondisi.</div></div><div class="panel"><div class="hnum">2</div><div class="st" style="margin-top:4px">Bayar QRIS</div><div class="ss">Upload bukti, kami verifikasi.</div></div><div class="panel"><div class="hnum">3</div><div class="st" style="margin-top:4px">Disimpan di gudang</div><div class="ss">Kartu disimpan dengan aman di gudang kami.</div></div><div class="panel"><div class="hnum">4</div><div class="st" style="margin-top:4px">Kirim sesuai keinginan</div><div class="ss">Gabungkan beberapa kartu agar lebih hemat, atau kirim langsung.</div></div></div>'+
  '<div style="display:flex;align-items:flex-end;gap:12px;margin:24px 0 12px"><h2 style="margin:0">Sedang dicari-cari</h2><span class="spacer"></span><button type="button" class="btn link" data-go="browse">Lihat semua</button></div>'+
  '<div class="grid stag">'+pop+"</div>"+
- '<div class="hand" style="text-align:center;margin:18px 0 4px">dibuat dengan sayang sama ENGENE, buat ENGENE</div>'+
+ '<div class="hand" style="text-align:center;margin:18px 0 4px">dibuat dengan sepenuh hati oleh ENGENE, untuk ENGENE</div>'+
  '<div style="text-align:center;margin-bottom:10px"><a class="btn ghost sm" style="text-decoration:none" href="'+WA+'" target="_blank">Contact Admin</a></div>';
 };
 
@@ -205,12 +205,12 @@ V.signup=function(){
  return '<div class="auth"><div class="art"><div style="font-size:44px;font-weight:800;color:var(--pink2)">LIL<br>POCAS</div></div><div class="form">'+
  '<h1 style="text-align:center;margin-bottom:16px">Buat akun</h1>'+
  '<div class="g2"><div class="field"><label class="l">Nama lengkap</label><input class="f" id="suName" placeholder="Nama kamu"></div>'+
- '<div class="field"><label class="l">Username *</label><input class="f" id="suUser" placeholder="mis. rin_enha"><div class="errmsg" id="suUserErr" style="display:none">Username udah dipakai</div></div></div>'+
- '<div class="field"><label class="l">Email *</label><input class="f" id="suEmail" type="email" placeholder="nama@email.com"><div class="errmsg" id="suEmailErr" style="display:none">Email udah terdaftar</div></div>'+
+ '<div class="field"><label class="l">Username *</label><input class="f" id="suUser" placeholder="mis. rin_enha"><div class="errmsg" id="suUserErr" style="display:none">Username sudah digunakan</div></div></div>'+
+ '<div class="field"><label class="l">Email *</label><input class="f" id="suEmail" type="email" placeholder="nama@email.com"><div class="errmsg" id="suEmailErr" style="display:none">Email sudah terdaftar</div></div>'+
  '<div class="g2"><div class="field"><label class="l">Password * (min. 6)</label><input class="f" id="suPass" type="password" placeholder="password"></div>'+
  '<div class="field"><label class="l">Ulangi password *</label><input class="f" id="suPass2" type="password" placeholder="password"></div></div>'+
  '<div class="field"><label class="l">Kota pengiriman</label><input class="f" id="suCity" placeholder="mis. Medan"></div>'+
- '<p class="fine">Username kamu nanti jadi bagian kode klaim paket.</p>'+
+ '<p class="fine">Username kamu akan menjadi bagian dari kode klaim paket.</p>'+
  '<button type="button" class="btn full" id="doSignup">Daftar</button>'+
  '<p class="center" style="margin-top:13px">Sudah punya akun? <button type="button" class="btn link" data-go="login">Log in</button></p>'+
  '</div></div>';
@@ -232,7 +232,7 @@ V.browse=function(){
  if(catalogLoading)return '<div class="panel"><div class="empty">Memuat katalog dari database...</div></div>';
  if(catalogError)return '<div class="panel"><div class="empty">Katalog gagal dimuat dari server. Periksa koneksi Laravel, lalu refresh halaman.</div><div style="text-align:center;margin:12px"><button type="button" class="btn" data-reload-catalog>Muat ulang katalog</button></div></div>';
  var a=filtered();
- var tiles=a.map(tile).join("")||'<div class="panel" style="grid-column:1/-1"><div class="empty">'+(SEARCH_TERM?"Tidak ada produk yang cocok dengan “"+escHtml(SEARCH_TERM)+"”.":"Nggak ada yang cocok.")+'<div style="height:12px"></div><button type="button" class="btn sm ghost" id="openf2">Ubah filter</button></div></div>';
+ var tiles=a.map(tile).join("")||'<div class="panel" style="grid-column:1/-1"><div class="empty">'+(SEARCH_TERM?"Tidak ada produk yang cocok dengan “"+escHtml(SEARCH_TERM)+"”.":"Tidak ada yang cocok.")+'<div style="height:12px"></div><button type="button" class="btn sm ghost" id="openf2">Ubah filter</button></div></div>';
  var rail=CARDS.slice().sort(function(x,y){return y.id-x.id}).slice(0,5).map(tile).join("");
  var n=fCount();
  return bannerHtml()+
@@ -248,7 +248,7 @@ V.detail=function(){
  var inC=cart.some(function(x){return x.pid===c.id}),h=wish.has(c.id);
  return '<button type="button" class="back" data-go="browse" aria-label="Kembali">'+I.backIco+"</button>"+
  '<div class="detail"><div class="img"><div><div class="big" id="zoomImg">'+(c.image_url?'<img src="/storage/'+encodeURI(c.image_url)+'" alt="" style="width:100%;height:100%;object-fit:contain;display:block">':'foto kartu')+'</div>'+
- '<div class="hand" style="text-align:center;margin-top:10px">tap foto buat zoom</div></div></div>'+
+ '<div class="hand" style="text-align:center;margin-top:10px">Ketuk foto untuk memperbesar</div></div></div>'+
  '<div class="info"><div class="gname">'+c.g+" · "+c.m+'</div><h1 style="margin:2px 0 4px">'+c.era+'</h1>'+
  '<div class="mono" style="margin-bottom:4px">'+code(c)+'</div><svg id="bc"></svg>'+
  '<div class="price" style="font-size:23px;margin:10px 0 14px">'+rp(c.price)+'</div>'+
@@ -263,7 +263,7 @@ V.detail=function(){
 
 V.cart=function(){
  var it=cart;
- if(!it.length)return '<div class="pagehead"><h1>Cart</h1></div><div class="panel"><div class="empty">Masih kosong nih.<div style="height:14px"></div><button type="button" class="btn" data-go="browse">Gas katalog</button></div></div>';
+ if(!it.length)return '<div class="pagehead"><h1>Cart</h1></div><div class="panel"><div class="empty">Cart masih kosong.<div style="height:14px"></div><button type="button" class="btn" data-go="browse">Lihat katalog</button></div></div>';
  var rows="";
  it.forEach(function(c,i){
   var p=CARDS.find(function(x){return x.id===c.pid});if(!p)return;
@@ -286,18 +286,18 @@ V.cart=function(){
  '<div class="kv total"><span>Total</span><span>'+rp(subtotal)+'</span></div>'+
  '<div style="height:13px"></div>'+
  '<button type="button" class="btn full" id="goqris" '+(picked.length?"":"disabled")+'>Lanjut bayar yang dipilih (QRIS)</button>'+
- '<p class="fine" style="margin-bottom:0">'+(picked.length?"Ongkir dihitung pas kamu minta kirim dari gudang.":"Centang dulu item yang mau dibayar.")+'</p></div></div></div>';
+ '<p class="fine" style="margin-bottom:0">'+(picked.length?"Ongkir dihitung saat kamu meminta pengiriman dari gudang.":"Centang dulu item yang mau dibayar.")+'</p></div></div></div>';
 };
 
 V.qris=function(){
  var picked=pickedCart();
  needPay=picked.reduce(function(a,c){var p=CARDS.find(function(x){return x.id===c.pid});return a+(p?p.price*c.qty:0)},0);
- if(!picked.length)return '<div class="pagehead"><h1>Bayar</h1></div><div class="panel"><div class="empty">Nggak ada item yang dipilih.<div style="height:14px"></div><button type="button" class="btn" data-go="cart">Kembali ke cart</button></div></div>';
+ if(!picked.length)return '<div class="pagehead"><h1>Bayar</h1></div><div class="panel"><div class="empty">Tidak ada item yang dipilih.<div style="height:14px"></div><button type="button" class="btn" data-go="cart">Kembali ke cart</button></div></div>';
  var body;
  if(pay.status==="paid"){
   body='<div style="text-align:center;padding:20px"><div class="verbadge">LUNAS</div><div style="font-size:22px;font-weight:800;margin-top:12px">'+rp(needPay)+'</div><div style="height:14px"></div><button type="button" class="btn" data-go="locker">Lihat gudang kamu</button></div>';
  }else if(pay.status==="verifying"){
-  body='<div style="text-align:center;padding:20px"><div class="verbadge">MENUNGGU VERIFIKASI ADMIN</div><div style="font-size:22px;font-weight:800;margin-top:12px">'+rp(needPay)+'</div><div class="ss" style="margin-top:6px">Bukti kamu udah masuk.</div><div style="height:14px"></div><button type="button" class="btn ghost sm" data-go="browse">Kembali ke katalog</button></div>';
+  body='<div style="text-align:center;padding:20px"><div class="verbadge">MENUNGGU VERIFIKASI ADMIN</div><div style="font-size:22px;font-weight:800;margin-top:12px">'+rp(needPay)+'</div><div class="ss" style="margin-top:6px">Bukti pembayaran sudah kami terima.</div><div style="height:14px"></div><button type="button" class="btn ghost sm" data-go="browse">Kembali ke katalog</button></div>';
  }else{
   body='<div class="qr">kode QRIS</div><div style="font-size:22px;font-weight:800;margin-top:15px">'+rp(needPay)+'</div><div class="ss">Berlaku 2 jam</div><div style="height:14px"></div>'+
   '<label class="drop" id="drop"><input type="file" id="proofFile" accept="image/png,image/jpeg,image/webp">'+
@@ -320,22 +320,22 @@ V.qris=function(){
 };
 
 V.wish=function(){
- if(wish.size===0)return '<div class="pagehead"><h1>Wishlist</h1></div><div class="panel"><div class="empty">Belum ada yang diincar.<div style="height:14px"></div><button type="button" class="btn" data-go="browse">Lihat katalog</button></div></div>';
+ if(wish.size===0)return '<div class="pagehead"><h1>Wishlist</h1></div><div class="panel"><div class="empty">Belum ada kartu di wishlist.<div style="height:14px"></div><button type="button" class="btn" data-go="browse">Lihat katalog</button></div></div>';
  var rows="",i=0,total=0;
  wish.forEach(function(saved,id){
   total+=saved;var c=CARDS.find(function(x){return x.id===id});if(!c)return;
   var pct=Math.min(100,Math.round(saved/c.price*100)),can=saved>=c.price&&c.stock>0,so=c.stock<1;
-  rows+='<div class="item"'+(so?' style="opacity:.55;filter:grayscale(1)"':'')+'><div class="ith"style="overflow:hidden;padding:0">'+(c.image_url?'<img src="/storage/'+encodeURI(c.image_url)+'" alt="" style="width:100%;height:100%;object-fit:cover;display:block">':'img')+'</div><div class="grow"><div class="gname">'+c.g+" · "+c.era+'</div><div class="mname">'+c.m+'</div><div class="mono">'+code(c)+'</div><div style="max-width:260px"><div class="bar"><i data-w="'+pct+'"></i></div><div class="ss">Terkumpul '+rp(saved)+" dari "+rp(c.price)+'</div></div></div><div style="display:flex;flex-direction:column;gap:7px;min-width:140px"><button type="button" class="btn ghost sm" data-save="'+i+'"'+(so?' disabled':'')+'>+ Nabung</button><button type="button" class="btn sm" data-grab="'+c.id+'" '+(can?"":"disabled")+">"+(so?"Sold out":can?"Add to Cart":"Belum cukup")+'</button><button type="button" class="btn ghost sm" data-wish="'+id+'">Hapus</button></div></div>';
+  rows+='<div class="item"'+(so?' style="opacity:.55;filter:grayscale(1)"':'')+'><div class="ith"style="overflow:hidden;padding:0">'+(c.image_url?'<img src="/storage/'+encodeURI(c.image_url)+'" alt="" style="width:100%;height:100%;object-fit:cover;display:block">':'img')+'</div><div class="grow"><div class="gname">'+c.g+" · "+c.era+'</div><div class="mname">'+c.m+'</div><div class="mono">'+code(c)+'</div><div style="max-width:260px"><div class="bar"><i data-w="'+pct+'"></i></div><div class="ss">Terkumpul '+rp(saved)+" dari "+rp(c.price)+'</div></div></div><div style="display:flex;flex-direction:column;gap:7px;min-width:140px"><button type="button" class="btn ghost sm" data-save="'+i+'"'+(so?' disabled':'')+'>+ Tabung</button><button type="button" class="btn sm" data-grab="'+c.id+'" '+(can?"":"disabled")+">"+(so?"Sold out":can?"Add to Cart":"Belum cukup")+'</button><button type="button" class="btn ghost sm" data-wish="'+id+'">Hapus</button></div></div>';
   i++;
  });
- return '<div class="pagehead"><h1>Wishlist</h1><span class="c">'+wish.size+' kartu diincar</span></div><div class="split"><div>'+rows+'</div><div class="stick"><div class="pink-panel"><h2>Tentang nabung</h2><div class="ss" style="margin-bottom:12px">Kartu di wishlist <b>belum dikunci</b>, bisa keduluan orang. Nabung cuma nambah saldo, bukan booking stok ya.</div><div class="kv"><span>Total saldo nabung</span><b>'+rp(total)+'</b></div><div class="kv"><span>Kartu diincar</span><b>'+wish.size+'</b></div><div style="height:10px"></div><button type="button" class="btn full ghost" data-go="freebies">Lihat freebies</button></div></div></div>';
+ return '<div class="pagehead"><h1>Wishlist</h1><span class="c">'+wish.size+' kartu di wishlist</span></div><div class="split"><div>'+rows+'</div><div class="stick"><div class="pink-panel"><h2>Tentang tabungan</h2><div class="ss" style="margin-bottom:12px">Kartu di wishlist <b>belum dikunci</b>, dapat dibeli pembeli lain lebih dulu. Menabung hanya menambah saldo, bukan memesan stok.</div><div class="kv"><span>Total saldo tabungan</span><b>'+rp(total)+'</b></div><div class="kv"><span>Kartu di wishlist</span><b>'+wish.size+'</b></div><div style="height:10px"></div><button type="button" class="btn full ghost" data-go="freebies">Lihat freebies</button></div></div></div>';
 };
 
 V.freebies=function(){
  var p=(PTSBAL==null?pts():PTSBAL),rows="";
  fetch("/api/my-points",{headers:{"Accept":"application/json"}}).then(function(r){return r.json()}).then(function(j){var el=document.getElementById("fbPts");if(el&&j&&j.data){el.textContent=j.data.point_balance}}).catch(function(){});
  (RW||[]).forEach(function(r){var can=p>=r.cost&&r.stock>0;rows+='<div class="rew"><div class="ric">'+r.code+'</div><div class="grow"><div class="mname">'+r.name+'</div><div class="ss">'+r.sub+'</div><div class="badges" style="margin-top:5px"><span class="tag">'+r.cost+' poin</span><span class="tag ghosty">stok '+r.stock+'</span></div></div><button type="button" class="btn sm '+(can?"":"ghost")+'" data-redeem="'+r.id+'" '+(can?"":"disabled")+">Tukar</button></div>"});
- if(!rows)rows='<div class="panel"><div class="empty">'+(RW===null?'Memuat hadiah...':'Belum ada hadiah.')+'</div></div>';return '<div class="pagehead"><h1>Freebies</h1><span class="c">item unofficial buatan kami</span></div><div class="split"><div><div class="pink-panel" style="display:flex;align-items:center;gap:13px;margin-bottom:14px"><div class="coin"id="fbPts">'+p+'</div><div style="flex:1"><h2 style="margin:0">Poin kamu</h2><div class="ss">Tiap Rp1.000 belanja = 1 poin</div></div></div><div class="bar" style="margin:0 0 6px"><i data-w="'+(p%100)+'"></i></div><div class="ss" style="margin-bottom:16px">'+(p%100)+" / 100 poin ke tukaran berikutnya</div>"+rows+'</div><div class="stick"><div class="pink-panel"><h2>Begini caranya</h2><div class="steps"><div class="step"><span class="sdot on"></span><div><div class="st">Kumpul poin</div><div class="ss">otomatis masuk tiap order lunas</div></div></div><div class="step"><span class="sdot"></span><div><div class="st">Tukar freebie</div><div class="ss">isi alamat, hadiah langsung diproses</div></div></div><div class="step"><span class="sdot"></span><div><div class="st">Gudang mengemas</div><div class="ss">gudang siapin paket hadiahmu</div></div></div><div class="step"><span class="sdot"></span><div><div class="st">Terima</div><div class="ss">dikirim ke alamat yang kamu isi</div></div></div></div><p class="fine" style="margin:12px 0 0">Hadiah yang ditukar dikemas gudang lalu dikirim ke alamat yang kamu isi.</p></div></div></div>';
+ if(!rows)rows='<div class="panel"><div class="empty">'+(RW===null?'Memuat hadiah...':'Belum ada hadiah.')+'</div></div>';return '<div class="pagehead"><h1>Freebies</h1><span class="c">item unofficial buatan kami</span></div><div class="split"><div><div class="pink-panel" style="display:flex;align-items:center;gap:13px;margin-bottom:14px"><div class="coin"id="fbPts">'+p+'</div><div style="flex:1"><h2 style="margin:0">Poin kamu</h2><div class="ss">Tiap Rp1.000 belanja = 1 poin</div></div></div><div class="bar" style="margin:0 0 6px"><i data-w="'+(p%100)+'"></i></div><div class="ss" style="margin-bottom:16px">'+(p%100)+" / 100 poin ke tukaran berikutnya</div>"+rows+'</div><div class="stick"><div class="pink-panel"><h2>Begini caranya</h2><div class="steps"><div class="step"><span class="sdot on"></span><div><div class="st">Kumpul poin</div><div class="ss">otomatis masuk tiap order lunas</div></div></div><div class="step"><span class="sdot"></span><div><div class="st">Tukar freebie</div><div class="ss">isi alamat, hadiah langsung diproses</div></div></div><div class="step"><span class="sdot"></span><div><div class="st">Gudang mengemas</div><div class="ss">gudang menyiapkan paket hadiahmu</div></div></div><div class="step"><span class="sdot"></span><div><div class="st">Terima</div><div class="ss">dikirim ke alamat yang kamu isi</div></div></div></div><p class="fine" style="margin:12px 0 0">Hadiah yang ditukar dikemas gudang lalu dikirim ke alamat yang kamu isi.</p></div></div></div>';
 };
 
 
@@ -480,7 +480,7 @@ function doReupload(f){
  fetch("/api/orders/"+REUP_ID+"/reupload",{method:"POST",headers:{"Accept":"application/json"},body:fd})
  .then(function(r){return r.json().catch(function(){return {}})})
  .then(function(j){toast((j&&j.message)||"Upload ulang gagal");loadMyOrders()})
- .catch(function(){toast("Upload ulang gagal, coba lagi")});
+ .catch(function(){toast("Upload ulang gagal, silakan coba lagi")});
 }
 V.me=function(){loadMyOrders();
  var p=pts(),s=session();
@@ -492,17 +492,17 @@ V.me=function(){loadMyOrders();
  '<div class="panel pad" style="margin-bottom:14px"><h2>Poin Kamu</h2><div style="display:flex;align-items:baseline;gap:8px"><span id="ptsNum" style="font-size:22px;font-weight:800">'+p+'</span><span class="ss">poin</span></div><div class="ss" style="margin-top:4px">Tiap Rp1.000 = 1 poin</div></div>'+
  '<div class="panel pad" style="margin-bottom:14px"><h2>Pesanan Saya</h2><div id="myOrders" class="ss">Memuat pesanan...</div><input type="file" id="reupFile" accept="image/png,image/jpeg,image/webp" style="display:none"></div>'+
  '<div class="panel" style="margin-bottom:14px">'+
- '<div class="menu" data-go="wish">'+I.heart+'<span style="margin-left:12px">Wishlist &amp; Nabung</span><span class="spacer"></span><span class="ss">'+wish.size+' item</span></div>'+
+ '<div class="menu" data-go="wish">'+I.heart+'<span style="margin-left:12px">Wishlist &amp; Tabungan</span><span class="spacer"></span><span class="ss">'+wish.size+' item</span></div>'+
  '<div class="menu" data-go="locker">'+I.box+'<span style="margin-left:12px">Cek Status Pengiriman</span><span class="spacer"></span><span class="ss">'+holds.length+' barang</span></div>'+
  '<div class="menu" data-go="freebies">'+I.gift+'<span style="margin-left:12px">Freebies &amp; Loyalty</span></div>'+
  '<div class="menu" data-go="req">'+I.shield+'<span style="margin-left:12px">Ajukan Request (WTB)</span></div>'+
 '<div class="menu" data-sellerbtn>'+I.store+'<span style="margin-left:12px">Jadi Seller / Seller Center</span><span class="spacer"></span><span class="ss">'+sellerStatusText()+'</span></div>'+
  '<a class="menu" href="'+WA+'" target="_blank">'+I.wa+'<span style="margin-left:12px">Hubungi Admin (WhatsApp)</span><span class="spacer"></span><span class="ss">›</span></a></div>'+
- '<div class="panel pad"><h2>Kode Klaim Paket</h2><p class="fine" style="margin:0">Kode klaim dibuat otomatis tiap kamu minta kirim. Lihat di menu Gudang, bagian Paket kamu.</p></div>';};
+ '<div class="panel pad"><h2>Kode Klaim Paket</h2><p class="fine" style="margin:0">Kode klaim dibuat otomatis setiap kamu meminta pengiriman. Lihat di menu Gudang, bagian Paket kamu.</p></div>';};
 
 V.req=function(){
  return '<button type="button" class="back" data-go="me" aria-label="Kembali">'+I.backIco+"</button><div class=\"pagehead\"><h1>Ajukan Request</h1><span class=\"c\">Want To Buy (WTB)</span></div>"+
- '<div class="panel pad"><p class="fine" style="margin-top:0">Kalau kartu yang kamu cari nggak ada di katalog, isi form ini aja. Butuh bantuan? <a class="btn link" href="'+WA+'" target="_blank">Chat Admin</a></p>'+
+ '<div class="panel pad"><p class="fine" style="margin-top:0">Jika kartu yang kamu cari tidak ada di katalog, isi form ini. Butuh bantuan? <a class="btn link" href="'+WA+'" target="_blank">Chat Admin</a></p>'+
  '<div class="field"><label class="l">Group</label><input class="f" value="ENHYPEN" readonly></div>'+
  '<div class="field"><label class="l">Member</label><select class="f" id="wtbMember"><option>Heeseung</option><option>Jay</option><option>Jake</option><option>Sunghoon</option><option>Sunoo</option><option>Jungwon</option><option>Ni-ki</option><option>OT7</option></select></div>'+
  '<div class="field"><label class="l">Era / Album</label><input class="f" id="wtbEra" placeholder="Mis. Dark Blood"></div>'+
@@ -627,7 +627,7 @@ function render(){
 
 function doCheckout(){
  var pc=pickedCart(),ph=pickedHolds(),pg=pickedGifts();
- if(!pc.length&&!ph.length&&!pg.length){toast("Pilih dulu barangnya");return}
+ if(!pc.length&&!ph.length&&!pg.length){toast("Pilih barang terlebih dahulu");return}
  needPay=pc.reduce(function(a,c){var p=CARDS.find(function(x){return x.id===c.pid});return a+(p?p.price*c.qty:0)},0);
  window._checkoutCtx={pc:pc,ph:ph,pg:pg};
  go("qris");
@@ -636,7 +636,7 @@ function bindQris(){
  var inp=$("proofFile");
  if(inp)inp.onchange=function(){
   var f=inp.files[0];if(!f)return;
-  if(f.size>2*1024*1024){toast("Maksimal 2MB");inp.value="";return}
+  if(f.size>2*1024*1024){toast("Ukuran maksimal 2 MB");inp.value="";return}
   if(["image/jpeg","image/png","image/webp"].indexOf(f.type)<0){toast("Hanya JPG, PNG, atau WebP");inp.value="";return}
   pay.proof=f;
   $("dropIc").textContent="OK";
@@ -646,7 +646,7 @@ function bindQris(){
  };
  var paid=$("paidbtn");
  if(paid)paid.onclick=async function(){
-  if(!pay.proof){toast("Upload buktinya dulu ya");return}
+  if(!pay.proof){toast("Silakan upload bukti pembayaran terlebih dahulu");return}
   if(pay.busy)return;
   var ctx=window._checkoutCtx||{pc:[],ph:[],pg:[]};
   /* ada item cart -> bikin order sungguhan di server (PostgreSQL) */
@@ -691,7 +691,7 @@ function mandiriInfo(code){
 }
 function openShipSheet(){
  var ids=pickedHolds().map(function(h){return h.oi}).filter(Boolean);
- if(!ids.length){toast("Pilih dulu barangnya");return}
+ if(!ids.length){toast("Pilih barang terlebih dahulu");return}
  var s=session()||{};
  openSheet(
   '<div style="font-weight:800;font-size:19px;margin-bottom:4px">Minta kirim ('+ids.length+' barang)</div>'+
@@ -716,7 +716,7 @@ function openShipSheet(){
    if(out.data&&out.data.channel==="shopee"){shopeeInfo(out.data.claim_code);return}
    if(out.data&&out.data.channel==="mandiri"){mandiriInfo(out.data.claim_code);return}
    closeSheet();
-   toast("Permintaan kirim terkirim, kode "+out.data.claim_code);
+   toast("Permintaan kirim berhasil dikirim, kode "+out.data.claim_code);
   }catch(err){
    toast("Error: "+err.message);go1.disabled=false;
   }
@@ -724,16 +724,16 @@ function openShipSheet(){
 }
 
 function doRequest(){
- if(!isLoggedIn){toast("Log in atau daftar dulu ya");return}
+ if(!isLoggedIn){toast("Silakan log in atau daftar terlebih dahulu");return}
  var v=function(id){var e=document.getElementById(id);return e?e.value.trim():""};
  var body={member:v("wtbMember"),era:v("wtbEra"),version:v("wtbVer"),budget:v("wtbBud"),note:v("wtbNote")};
  if(body.budget==="")delete body.budget;
  fetch("/api/wtb",{method:"POST",headers:{"Accept":"application/json","Content-Type":"application/json"},body:JSON.stringify(body)})
  .then(function(r){return r.json().catch(function(){return {}})})
  .then(function(j){
-  if(j&&j.status==="success"){toast("Request terkirim, silahkan hubungi Admin melalui WhatsApp");go("me")}
+  if(j&&j.status==="success"){toast("Request terkirim, silakan hubungi Admin melalui WhatsApp");go("me")}
   else{toast((j&&j.message)||"Request gagal dikirim")}
- }).catch(function(){toast("Request gagal, coba lagi")});
+ }).catch(function(){toast("Request gagal, silakan coba lagi")});
 }
 var RW=null,PTSBAL=null;
 function loadFreebies(){
@@ -767,7 +767,7 @@ function openRedeemSheet(id){
    if(res.status===401){closeSheet();toast("Sesi habis, silakan login ulang");return}
    if(!res.ok){toast(out.message||"Penukaran gagal");b.disabled=false;return}
    closeSheet();
-   toast("Ditukar! Kode klaim "+out.data.claim_code);
+   toast("Berhasil ditukar! Kode klaim "+out.data.claim_code);
    loadFreebies();
   }catch(err){
    toast("Error: "+err.message);b.disabled=false;
@@ -777,7 +777,7 @@ function openRedeemSheet(id){
 function openSoonSheet(){
  openSheet(
   '<div style="font-weight:800;font-size:19px;margin-bottom:4px">Coming soon</div>'+
-  '<div class="ss" style="margin-bottom:14px">Belum ada grup lain yang buka di LIL POCAS. Usulin lewat Request WTB!</div>'+
+  '<div class="ss" style="margin-bottom:14px">Belum ada grup lain yang buka di LIL POCAS. Usulkan melalui Request WTB.</div>'+
   '<button type="button" class="btn full" data-go="req">Usul grup ini</button>'+
   '<div style="height:8px"></div>'+
   '<a class="btn wabtn full" style="text-decoration:none;display:block;margin-bottom:8px" href="'+WA+'?text='+encodeURIComponent("Halo Admin LIL POCAS, aku mau usul grup baru")+'" target="_blank">Tanya dulu via WhatsApp</a>'+
@@ -805,7 +805,7 @@ function sellerStatusText(){
  return st==="approved"?"Buka ›":st==="pending"?"Menunggu ACC":st==="rejected"?"Ditolak · ajukan lagi":"Ajukan";
 }
 function openSellerSheet(){
- if(!isLoggedIn){toast("Log in atau daftar dulu ya");return}
+ if(!isLoggedIn){toast("Silakan log in atau daftar terlebih dahulu");return}
  var x=sellerApp();
  if(x.status==="approved"){goSeller();return}
  var wa='<a class="btn wabtn full" style="text-decoration:none;margin-bottom:8px" href="'+WA+'?text='+encodeURIComponent("Halo Admin LIL POCAS, aku mau tanya soal pengajuan seller (@"+USER+")")+'" target="_blank">Tanya Admin via WhatsApp</a>';
@@ -813,7 +813,7 @@ function openSellerSheet(){
   openSheet(
    '<div style="font-weight:800;font-size:19px;margin-bottom:4px">Pengajuan seller terkirim</div>'+
    '<div style="margin-bottom:10px"><span class="verbadge">MENUNGGU ACC ADMIN</span></div>'+
-   '<div class="ss" style="margin-bottom:10px">Admin lagi ngecek toko Shopee dan sosmed kamu. Biasanya 1–2 hari. Kalau udah di-ACC, tombol Seller langsung kebuka.</div>'+
+   '<div class="ss" style="margin-bottom:10px">Admin sedang memeriksa toko Shopee dan media sosial kamu. Biasanya 1–2 hari. Setelah disetujui, tombol Seller akan aktif.</div>'+
    '<div class="panel" style="box-shadow:none;background:var(--bg2);padding:6px 14px;margin-bottom:12px">'+
    '<div class="kv"><span>Shopee</span><b style="word-break:break-all">'+esc(x.shopee)+'</b></div>'+
    (x.ig?'<div class="kv"><span>Instagram</span><b>'+esc(x.ig)+'</b></div>':'')+
@@ -826,12 +826,12 @@ function openSellerSheet(){
   ?'<div class="pink-panel" style="padding:12px 16px;margin-bottom:12px"><div class="ss"><b>Pengajuan sebelumnya ditolak.</b> '+esc(x.reason||"Silakan cek lagi datanya.")+'</div></div>':'';
  openSheet(
   '<div style="font-weight:800;font-size:19px;margin-bottom:4px">Jadi Seller</div>'+
-  '<div class="ss" style="margin-bottom:12px">Akun kamu tetap yang sama, nggak perlu login lagi. Buat jadi seller, admin perlu ngecek toko kamu dulu.</div>'+rej+
+  '<div class="ss" style="margin-bottom:12px">Akun kamu tetap sama dan tidak perlu login ulang. Untuk menjadi seller, admin perlu memeriksa toko kamu terlebih dahulu.</div>'+rej+
   '<div class="field"><label class="l">Link toko Shopee *</label><input class="f" id="slShopee" placeholder="https://shopee.co.id/nama_toko" autocomplete="off" value="'+esc(x.shopee||"")+'"></div>'+
   '<div class="field"><label class="l">Instagram</label><input class="f" id="slIg" placeholder="@username atau link" autocomplete="off" value="'+esc(x.ig||"")+'"></div>'+
   '<div class="field"><label class="l">TikTok</label><input class="f" id="slTt" placeholder="@username atau link" autocomplete="off" value="'+esc(x.tt||"")+'"></div>'+
   '<div class="field"><label class="l">Catatan (opsional)</label><textarea class="f" id="slNote" rows="2" placeholder="Mis. jual pc ENHYPEN sejak 2023">'+esc(x.note||"")+'</textarea></div>'+
-  '<p class="fine">Minimal isi satu sosmed (Instagram atau TikTok) biar admin bisa cocokin identitas kamu.</p>'+
+  '<p class="fine">Isi minimal satu media sosial (Instagram atau TikTok) agar admin dapat mencocokkan identitas kamu.</p>'+
   '<button type="button" class="btn full" id="doSellerApply" style="margin-bottom:8px">Kirim pengajuan</button>'+
   '<button type="button" class="btn ghost full" data-sheet-close>Tutup</button>');
 }
@@ -840,15 +840,15 @@ function doSellerApply(){
  var okShop=/(^|\/\/|\.)(shopee\.[a-z.]+|shp\.ee)(\/|$)/i.test(sh)&&sh.length>=12;
  $("slShopee").classList.toggle("err",!okShop);
  $("slIg").classList.remove("err");$("slTt").classList.remove("err");
- if(!okShop){toast("Isi link toko Shopee yang valid ya");return}
- if(!ig&&!tt){$("slIg").classList.add("err");$("slTt").classList.add("err");toast("Isi minimal satu sosmed ya");return}
+ if(!okShop){toast("Masukkan link toko Shopee yang valid");return}
+ if(!ig&&!tt){$("slIg").classList.add("err");$("slTt").classList.add("err");toast("Isi minimal satu akun media sosial");return}
  sellerAppSave({status:"pending",shopee:sh,ig:ig,tt:tt,note:note,at:Date.now()});
- closeSheet();render(false);toast("Pengajuan terkirim — nunggu ACC Admin");
+ closeSheet();render(false);toast("Pengajuan terkirim — menunggu persetujuan Admin");
 }
 /* [DEMO] simulasi keputusan admin — hapus pas production */
 function simSeller(act){
  var x=sellerApp();if(x.status!=="pending")return;
- if(act==="approve"){x.status="approved";x.decidedAt=Date.now();sellerAppSave(x);closeSheet();render(false);toast("Di-ACC admin! Tombol Seller sekarang aktif")}
+ if(act==="approve"){x.status="approved";x.decidedAt=Date.now();sellerAppSave(x);closeSheet();render(false);toast("Pengajuan disetujui Admin. Tombol Seller sekarang aktif")}
  else{x.status="rejected";x.reason="Link toko belum bisa diverifikasi.";x.decidedAt=Date.now();sellerAppSave(x);closeSheet();render(false);toast("Pengajuan ditolak — bisa diajukan ulang")}
 }
 
@@ -872,7 +872,7 @@ function openAvatarSheet(){
  var has=!!avGet(USER);
  openSheet(
   '<div style="font-weight:800;font-size:19px;margin-bottom:4px">Foto profil</div>'+
-  '<div class="ss" style="margin-bottom:14px">Satu foto buat akun buyer dan seller kamu.</div>'+
+  '<div class="ss" style="margin-bottom:14px">Satu foto untuk akun buyer dan seller kamu.</div>'+
   '<div style="display:flex;justify-content:center;margin-bottom:16px">'+avCoin(USER,I.user,"width:96px;height:96px")+'</div>'+
   '<input type="file" id="avFile" accept="image/*" style="display:none">'+
   '<button type="button" class="btn full" data-avpick style="margin-bottom:8px">'+(has?"Ganti foto":"Pilih foto")+'</button>'+
@@ -882,13 +882,13 @@ function openAvatarSheet(){
 }
 function avProcess(file,done){
  if(!file)return;
- if(!/^image\//.test(file.type)){toast("Pilih file gambar ya");return}
- if(file.size>10*1024*1024){toast("Fotonya kegedean, maksimal 10 MB");return}
+ if(!/^image\//.test(file.type)){toast("Pilih file gambar");return}
+ if(file.size>10*1024*1024){toast("Ukuran foto terlalu besar, maksimal 10 MB");return}
  var fr=new FileReader();
- fr.onerror=function(){toast("Foto gagal dibaca, coba lagi")};
+ fr.onerror=function(){toast("Foto gagal dibaca, silakan coba lagi")};
  fr.onload=function(){
   var img=new Image();
-  img.onerror=function(){toast("Foto nggak bisa dibuka, coba file lain")};
+  img.onerror=function(){toast("Foto tidak dapat dibuka, silakan coba file lain")};
   img.onload=function(){
    var S=256,c=document.createElement("canvas"),w=img.naturalWidth,h=img.naturalHeight,m=Math.min(w,h),x;
    c.width=c.height=S;x=c.getContext("2d");
@@ -916,7 +916,7 @@ function bindAuth(){
    if(!user||!/^[a-z0-9_]{3,20}$/.test(user)){toast("Username: 3-20 huruf/angka/underscore");$("suUser").classList.add("err");return}
    if(!/^\S+@\S+\.\S+$/.test(email)){toast("Format email salah");$("suEmail").classList.add("err");return}
    if(pass.length<6){toast("Password minimal 6 karakter");return}
-   if(pass!==pass2){toast("Password nggak sama");return}
+   if(pass!==pass2){toast("Password tidak sama");return}
    var response=await fetch("/api/register",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
     body:JSON.stringify({username:user,email:email,password:pass,full_name:name,city:city})});
    var result=await response.json();
@@ -944,7 +944,7 @@ function bindAuth(){
    if(!response.ok){$("liErr").style.display="block";$("liUser").classList.add("err");$("liPass").classList.add("err");return}
    var user={user_id:result.data.user_id,username:result.data.username,email:result.data.email,full_name:result.data.full_name,city:result.data.city,role_id:result.data.role_id};
    saveUserData();resetUserState();setSession(user);applySession();loadUserData();
-   toast("Selamat datang lagi, "+USER+"!");
+   toast("Selamat datang kembali, "+USER+"!");
    var roleHome={2:"/seller",3:"/admin",4:"/warehouse"};
    if(roleHome[user.role_id]){window.location.href=roleHome[user.role_id];return}
    go("browse");
@@ -958,7 +958,7 @@ function doLogout(){PTSBAL=null;RW=null;
  fetch("/api/logout",{method:"POST",headers:{"Accept":"application/json"}}).catch(function(){});
  setSession(null);applySession();resetUserState();
  pay={status:"pending",proof:null};
- toast("Udah keluar. Sampai jumpa!");
+ toast("Kamu sudah keluar. Sampai jumpa!");
  go("landing");
 }
 
@@ -994,7 +994,7 @@ document.addEventListener("click",function(e){
  if(t.closest("[data-freset]")){F={m:new Set(),e:new Set(),o:new Set(),c:new Set(),t:"",p:"",av:false};SRTV="new";render();return}
  var sg2=t.closest("[data-soon-group]");
  if(sg2){openSoonSheet();return}
- if(t.closest("[data-wait]")){toast("Oke, ditungguin di gudang dulu");return}
+ if(t.closest("[data-wait]")){toast("Baik, barang tetap disimpan di gudang");return}
  if(t.closest("[data-logout]")){doLogout();return}
   if(t.closest("#shipPick")){openShipSheet();return}
  if(t.closest("#goqris")){doCheckout();return}
@@ -1015,19 +1015,19 @@ document.addEventListener("click",function(e){
  var sv=t.closest("[data-save]");
  if(sv){var arr=Array.from(wish.entries()),idx=+sv.getAttribute("data-save");
   if(arr[idx]){var wid=arr[idx][0],wc=CARDS.find(function(x){return x.id===wid});
-   wish.set(wid,Math.min(wc.price,(arr[idx][1]||0)+10000));saveUserData();toast("Nabung +10rb");render(false)}return}
+   wish.set(wid,Math.min(wc.price,(arr[idx][1]||0)+10000));saveUserData();toast("Tabungan +10rb");render(false)}return}
  var rd2=t.closest("[data-redeem]");if(rd2){openRedeemSheet(+rd2.getAttribute("data-redeem"));return}var rd=t.closest("[data-redeem]");
  if(rd){var r=REWARDS.find(function(x){return x.id===+rd.getAttribute("data-redeem")});
-  if(r){if(pts()<r.cost){toast("Poinnya belum cukup")}else if(r.stock<1){toast("Stoknya habis")}else{
+  if(r){if(pts()<r.cost){toast("Poin belum cukup")}else if(r.stock<1){toast("Stok habis")}else{
    r.stock--;ledger.push({d:"Freebie: "+r.name,n:-r.cost});
    holds.push({id:Date.now(),kind:"gift",rid:r.id,st:"stored",at:"hari ini",picked:true});
-   saveUserData();toast("Ditukar! "+r.name+" masuk gudang");render(false)}}return}
+   saveUserData();toast("Berhasil ditukar! "+r.name+" masuk ke gudang");render(false)}}return}
  var del=t.closest("[data-del]");
  if(del){var di=+del.getAttribute("data-del");cart.splice(di,1);saveUserData();render(false);return}
  var w=t.closest("[data-wish]");
- if(w){if(!isLoggedIn){toast("Log in atau daftar dulu ya");return}
+ if(w){if(!isLoggedIn){toast("Silakan log in atau daftar terlebih dahulu");return}
   var id=+w.getAttribute("data-wish");
-  if(wish.has(id)){wish.delete(id);toast("Dihapus dari wishlist")}else{wish.set(id,0);toast("Masuk wishlist")}
+  if(wish.has(id)){wish.delete(id);toast("Dihapus dari wishlist")}else{wish.set(id,0);toast("Ditambahkan ke wishlist")}
   saveUserData();render(false);return}
    var sold=t.closest("[data-soldout]");
  if(sold){toast("Sold out, barang ini sudah habis");return}
@@ -1037,20 +1037,20 @@ document.addEventListener("click",function(e){
  if(sub){doRequest();return}
  var grab=t.closest("[data-grab]");
  var g=t.closest("[data-go]");
- if(grab){if(!isLoggedIn){toast("Log in atau daftar dulu ya");return}
+ if(grab){if(!isLoggedIn){toast("Silakan log in atau daftar terlebih dahulu");return}
   var gid=+grab.getAttribute("data-grab");
   var gcard=CARDS.find(function(x){return x.id===gid});
-  if(gcard&&gcard.stock<1){toast("Sold out, nggak bisa masuk cart");return}
-  if(cart.some(function(x){return x.pid===gid})){toast("Udah di cart")}
+  if(gcard&&gcard.stock<1){toast("Sold out, barang tidak dapat ditambahkan ke cart");return}
+  if(cart.some(function(x){return x.pid===gid})){toast("Sudah ada di cart")}
   else{
    if(cartTotalQty()>=CART_MAX){toast("Cart penuh — maksimal "+CART_MAX+" item");return}
-   cart.push({pid:gid,qty:1,picked:true});toast("Masuk cart")}
+   cart.push({pid:gid,qty:1,picked:true});toast("Ditambahkan ke cart")}
   saveUserData();
   if(g&&g.getAttribute("data-go")!=="detail"){go(g.getAttribute("data-go"))}else{render(false)}
   return}
  if(g){var dest=g.getAttribute("data-go");
   var needLogin=["cart","locker","freebies","me","wish","qris","req","detail"];
-  if(!isLoggedIn&&needLogin.indexOf(dest)>=0){toast("Log in atau daftar dulu ya");return}
+  if(!isLoggedIn&&needLogin.indexOf(dest)>=0){toast("Silakan log in atau daftar terlebih dahulu");return}
   if(g.getAttribute("data-id"))detailId=+g.getAttribute("data-id");
   go(dest)}
 });

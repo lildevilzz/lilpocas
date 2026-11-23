@@ -28,11 +28,11 @@ var UNOFFICIAL_OPEN=false;
 
 /* status titipan: pending -> approved -> in_transit -> stored -> sold -> settled */
 var ST={
- pending:{t:"Nunggu ACC admin",cls:"",w:10},
- approved:{t:"Di-ACC - nunggu ditayangkan",cls:"pink",w:25},
+ pending:{t:"Menunggu ACC admin",cls:"",w:10},
+ approved:{t:"Disetujui - menunggu tayang",cls:"pink",w:25},
  listed:{t:"Tayang di katalog",cls:"pink",w:40},
  awaiting_ship:{t:"Ada yang beli - siap kirim",cls:"pink",w:55},
- in_transit:{t:"Otw / dicek gudang",cls:"pink",w:70},
+ in_transit:{t:"Dalam perjalanan / dicek gudang",cls:"pink",w:70},
  stored:{t:"Aman di gudang",cls:"pink",w:70},
  sold:{t:"Laku - dana diproses",cls:"ink",w:88},
  settled:{t:"Dana cair",cls:"ok",w:100},
@@ -94,8 +94,8 @@ function sellerApproved(){
 }
 function kickToBuyer(msg){lsSet("pc_flash",msg);window.location.replace("/")}
 function gate(){
- if(!SES){kickToBuyer("Log in dulu ya, baru bisa buka Seller");return false}
- if(!sellerApproved()){kickToBuyer("Akun kamu belum di-ACC jadi seller — ajukan dulu dari menu Akun");return false}
+ if(!SES){kickToBuyer("Silakan log in terlebih dahulu untuk membuka Seller");return false}
+ if(!sellerApproved()){kickToBuyer("Akun kamu belum disetujui sebagai seller — ajukan terlebih dahulu dari menu Akun");return false}
  return true;
 }
 
@@ -111,7 +111,7 @@ function loadItems(cb){
     created:fmtDB(r.submitted_at),approvedAt:"",resi:(SL.resi||{})[r.consignment_id]||"",shippedAt:"",storedAt:"",soldAt:fmtDB(r.settled_at),settledAt:fmtDB(r.settled_at)};
   });
   slSave();if(cb)cb();
- }).catch(function(){toast("Gagal ambil data titipan")});
+ }).catch(function(){toast("Gagal memuat data titipan")});
 }
 function slLoad(cb){
  if(!SES){SL=null;return}
@@ -184,12 +184,12 @@ var V={};
 V.login=function(){
  return '<div class="auth"><div class="art"><div style="text-align:center"><div style="font-size:44px;font-weight:800;color:var(--pink2);line-height:1.02">LIL<br>POCAS</div><div class="hand" style="margin-top:10px">seller center</div></div></div><div class="form">'+
  '<h1 style="text-align:center;margin-bottom:6px">Masuk dulu</h1>'+
- '<p class="center" style="margin-top:0">Akun yang sama dengan halaman buyer — cuma nambah peran seller.</p>'+
+ '<p class="center" style="margin-top:0">Akun yang sama dengan halaman buyer — hanya menambah peran seller.</p>'+
  '<div style="max-width:320px;width:100%;margin:0 auto">'+
  '<div class="field"><label class="l">Username</label><input class="f" id="lgUser" placeholder="username kamu" autocomplete="off"></div>'+
  '<div class="field"><label class="l">Password</label><input class="f" id="lgPass" type="password" placeholder="password" autocomplete="off"></div>'+
  '<button type="button" class="btn full" id="doLogin">Masuk</button>'+
- '<p class="fine" style="text-align:center">Belum punya akun? Daftar di halaman buyer dulu — di sini cuma nambah peran, nggak bikin akun baru.</p>'+
+ '<p class="fine" style="text-align:center">Belum punya akun? Daftar di halaman buyer dulu — di sini hanya menambah peran, bukan membuat akun baru.</p>'+
  '<div class="hand" style="text-align:center">titipan sementara khusus kartu official</div>'+
  '</div></div></div>';
 };
@@ -204,24 +204,24 @@ V.dash=function(){
  });
  return '<div class="pagehead"><h1>Halo, '+esc(SES.username)+'</h1><span class="c"></span></div>'+
  '<div class="statgrid stag" style="margin-bottom:12px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px">'+
-  stat("Nunggu admin",byStatus("pending").length+byStatus("approved").length)+
+  stat("Menunggu admin",byStatus("pending").length+byStatus("approved").length)+
   stat("Tayang di katalog",byStatus("listed").length)+
-  stat("Siap kirim & otw",byStatus("awaiting_ship").length+byStatus("in_transit").length)+
+  stat("Siap kirim & dalam perjalanan",byStatus("awaiting_ship").length+byStatus("in_transit").length)+
   stat("Sudah laku",sold.length+sett.length)+
  '</div>'+
  '<div class="panel pad" style="margin-bottom:12px"><h2>Pendapatan kamu</h2><div class="bignum">'+rp(earned())+'</div>'+
-  '<div class="kv"><span>Nunggu proses cair</span><b>'+rp(sumOf(sold))+'</b></div>'+
+  '<div class="kv"><span>Menunggu proses pencairan</span><b>'+rp(sumOf(sold))+'</b></div>'+
   '<div class="kv"><span>Sudah cair ke rekening</span><b>'+rp(sumOf(sett))+'</b></div>'+
   '<p class="fine" style="margin-bottom:0">Total harga kesepakatan semua barang yang laku — tanpa potongan. Fee Rp5.000 per barang ditanggung pembeli.'+
   (SL.bank?"":' <button type="button" class="btn link" data-go="profil">Atur rekening dulu</button>')+'</p></div>'+
  '<div class="panel pad" style="margin-bottom:14px"><h2>Titipan per status</h2>'+pipe+
   '<div class="kv total"><span>Total titipan</span><span>'+SL.items.length+' barang</span></div></div>'+
- '<div class="rowbtns" style="margin-bottom:14px"><button type="button" class="btn" data-go="ajukan">Gas titipkan kartu</button><button type="button" class="btn ghost" data-go="titipan">Lihat titipanku</button></div>'+
+ '<div class="rowbtns" style="margin-bottom:14px"><button type="button" class="btn" data-go="ajukan">Titipkan kartu</button><button type="button" class="btn ghost" data-go="titipan">Lihat titipanku</button></div>'+
  '<div class="pink-panel" style="margin-bottom:12px"><h2 style="margin:0 0 6px">Good to know</h2>'+
-  '<div class="ss" style="margin-bottom:6px"><b>Cuma kartu official dulu.</b> Titipan sementara khusus photocard official — unofficial (merch) segera dibuka.</div>'+
+  '<div class="ss" style="margin-bottom:6px"><b>Saat ini hanya kartu official.</b> Titipan sementara khusus photocard official — unofficial (merch) segera dibuka.</div>'+
   '<div class="ss" style="margin-bottom:6px"><b>Fee ditanggung pembeli.</b> Barang tampil di katalog sebagai harga kamu + Rp5.000 — kamu tetap terima penuh.</div>'+
-  '<div class="ss" style="margin-bottom:6px"><b>Kamu tetap anonim.</b> Username & rekeningmu nggak pernah tampil ke pembeli; paket dikirim dari gudang LIL POCAS.</div>'+
-  '<div class="ss"><b>Satu akun, dua peran.</b> Pakai akun yang sama buat belanja di halaman buyer.</div></div>'+
+  '<div class="ss" style="margin-bottom:6px"><b>Kamu tetap anonim.</b> Username & rekeningmu tidak pernah tampil ke pembeli; paket dikirim dari gudang LIL POCAS.</div>'+
+  '<div class="ss"><b>Satu akun, dua peran.</b> Gunakan akun yang sama untuk berbelanja di halaman buyer.</div></div>'+
  '<a class="btn wabtn full" href="'+WA+'" target="_blank">'+I.wa+'Tanya Admin soal proses titip</a>'+
  '<div class="hand" style="text-align:center;margin:16px 0 4px"></div>';
 };
@@ -247,7 +247,7 @@ V.ajukan=function(){
  return '<button type="button" class="back" data-go="dash" aria-label="Kembali">'+I.back+'</button>'+
  '<div class="pagehead"><h1>Ajukan titipan</h1><span class="c">sekali di-ACC, tinggal kirim ke gudang</span></div>'+
  '<div class="panel pad" style="max-width:560px;margin:0 auto">'+
- '<div class="drop'+(apPhoto?" has":"")+'" id="apDrop" data-photo="1">'+I.cam+'<div class="st" style="margin-top:2px">Foto kartu *</div><div class="ss">tap buat pilih foto (jpg/png/webp, maks 5 MB)</div></div>'+
+ '<div class="drop'+(apPhoto?" has":"")+'" id="apDrop" data-photo="1">'+I.cam+'<div class="st" style="margin-top:2px">Foto kartu *</div><div class="ss">Ketuk untuk memilih foto (jpg/png/webp, maks. 5 MB)</div></div>'+
  '<div class="field"><label class="l">Nama produk *</label><input class="f" id="apName" placeholder="mis. PC Heeseung Weverse POB" autocomplete="off"></div>'+
  '<div class="field"><label class="l">Jenis barang *</label><div class="f" id="apJenis" data-jenis="1" style="display:flex;align-items:center;gap:8px;cursor:pointer"><span id="apJenisVal" style="display:inline-flex;align-items:center">'+jenisLabel()+'</span><span class="ss" style="margin-left:auto">ubah</span></div></div>'+
  '<div class="g2"><div class="field"><label class="l">Member</label><select class="f" id="apM">'+mSel+'</select></div>'+
@@ -255,10 +255,10 @@ V.ajukan=function(){
  '<div class="field"><label class="l">Deskripsi*</label><input class="f" id="apVer" placeholder="mis. Weverse POB, Fansign, Lucky Draw" autocomplete="off"></div>'+
  '<div class="g2"><div class="field"><label class="l">Kondisi</label><select class="f" id="apCond">'+cSel+'</select></div>'+
  '<div class="field"><label class="l">Negara rilis</label><select class="f" id="apOrg">'+oSel+'</select></div></div>'+
- '<div class="field" style="margin-bottom:8px"><label class="l">Harga yang kamu mau terima (Rp) *</label><input class="f" id="apPrice" type="number" inputmode="numeric" placeholder="mis. 85000" autocomplete="off"></div>'+
+ '<div class="field" style="margin-bottom:8px"><label class="l">Harga yang ingin kamu terima (Rp) *</label><input class="f" id="apPrice" type="number" inputmode="numeric" placeholder="mis. 85000" autocomplete="off"></div>'+
  '<div class="pink-panel" style="padding:12px 16px;margin:0 0 14px"><div class="ss" id="apCat">'+catText(0)+'</div></div>'+
  '<button type="button" class="btn full" id="doAjuk">Kirim pengajuan</button>'+
- '<p class="fine" style="text-align:center;margin:10px 0 0">Admin ACC biasanya 1–2 hari. Setelah itu kamu kirim kartunya ke gudang pakai kode paket yang muncul di halaman Titipan.</p></div>';
+ '<p class="fine" style="text-align:center;margin:10px 0 0">Persetujuan Admin biasanya memakan waktu 1–2 hari. Setelah itu, kirim kartu ke gudang dengan kode paket yang muncul di halaman Titipan.</p></div>';
 };
 
 /* popup pilih jenis: official bisa, unofficial (merch) tampil tapi belum bisa dipilih */
@@ -289,7 +289,7 @@ function card(it){
  if(it.status==="pending"){
   extra="diajukan "+it.created;
  }else if(it.status==="approved"){
-  extra="di-ACC admin - nunggu ditayangkan";
+  extra="disetujui admin - menunggu tayang";
  }else if(it.status==="listed"){
   extra="tayang di katalog";
  }else if(it.status==="awaiting_ship"){
@@ -304,7 +304,7 @@ function card(it){
   extra="ditolak admin · diajukan "+it.created;
  }else if(it.status==="sold"){
   btns='';
-  extra="laku "+it.soldAt+" · dana lagi diproses";
+  extra="laku "+it.soldAt+" · dana sedang diproses";
  }else{
   extra="laku "+it.soldAt+" · cair "+it.settledAt+" via transfer";
  }
@@ -323,8 +323,8 @@ if(["pending","approved"].indexOf(it.status)>=0)btns+= '<button type="button" cl
 V.titipan=function(){
  if(!SES||!SL)return V.login();
  var list=SL.items.filter(tfFn);
- var emptyTxt=SL.items.length?"Nggak ada yang cocok di filter ini.":"Belum ada yang dititip. Numpung koleksi numpuk?";
- var cards=list.map(card).join("")||'<div class="panel"><div class="empty">'+emptyTxt+'<div style="height:12px"></div><button type="button" class="btn" data-go="ajukan">Gas titipkan kartu</button></div></div>';
+ var emptyTxt=SL.items.length?"Tidak ada yang cocok di filter ini.":"Belum ada yang dititip. Numpung koleksi numpuk?";
+ var cards=list.map(card).join("")||'<div class="panel"><div class="empty">'+emptyTxt+'<div style="height:12px"></div><button type="button" class="btn" data-go="ajukan">Titipkan kartu</button></div></div>';
  return '<div class="pagehead"><h1>Titipanku</h1><span class="c">'+list.length+' dari '+SL.items.length+' barang</span></div>'+
  '<div class="seg" style="max-width:340px;margin-bottom:10px">'+
   '<button type="button" class="'+(TF==="all"?"on":"")+'" data-tf="all">Semua</button>'+
@@ -340,18 +340,18 @@ V.uang=function(){
  var rows=sold.concat(sett).map(function(it){
   return '<div class="srow"><div class="ith" style="overflow:hidden;padding:0">'+(it.img?'<a href="/storage/'+encodeURI(it.img)+'" target="_blank" rel="noopener"><img src="/storage/'+encodeURI(it.img)+'" alt="foto" style="width:100%;height:100%;object-fit:cover;display:block"></a>':'foto')+'</div><div class="grow">'+
   '<div class="gname">'+esc(it.member)+" · "+esc(it.era)+'</div><div class="mname">'+esc(it.name)+'</div>'+
-  '<div class="badges"><span class="chip '+(it.status==="settled"?"ok":"ink")+'">'+(it.status==="settled"?"Dana cair":"Nunggu cair")+'</span></div>'+
+  '<div class="badges"><span class="chip '+(it.status==="settled"?"ok":"ink")+'">'+(it.status==="settled"?"Dana cair":"Menunggu pencairan")+'</span></div>'+
   '<div class="mono">'+it.code+" · laku "+it.soldAt+(it.status==="settled"?" · cair "+it.settledAt:"")+'</div></div>'+
   '<div class="rcol"><div class="amt">+'+rp(it.price)+'</div><div class="mono">kesepakatan penuh</div></div></div>';
- }).join("")||'<div class="panel"><div class="empty">Belum ada yang laku. Sabar ya — yang di gudang lagi tayang.</div></div>';
+ }).join("")||'<div class="panel"><div class="empty">Belum ada yang terjual. Kartu yang ada di gudang sedang tayang di katalog.</div></div>';
  var rek=SL.bank?
   ('<div class="kv"><span>Bank / e-wallet</span><b>'+esc(SL.bank)+'</b></div>'+
    '<div class="kv"><span>No. rekening</span><b class="mono" style="font-size:12px">'+esc(SL.bank_no)+'</b></div>'+
    '<div class="kv"><span>Akun</span><b>@'+esc(SES.username)+'</b></div>'):
-  '<p class="fine" style="margin:0">Rekening belum diatur. <button type="button" class="btn link" data-go="profil">Atur sekarang</button> biar dana bisa dicairkan.</p>';
- return '<div class="pagehead"><h1>Uang saya</h1><span class="c">hasil titipan yang udah laku</span></div>'+
+  '<p class="fine" style="margin:0">Rekening belum diatur. <button type="button" class="btn link" data-go="profil">Atur sekarang</button> agar dana dapat dicairkan.</p>';
+ return '<div class="pagehead"><h1>Uang saya</h1><span class="c">hasil titipan yang sudah terjual</span></div>'+
  '<div class="panel pad" style="margin-bottom:12px"><h2>Total pendapatan</h2><div class="bignum">'+rp(earned())+'</div>'+
-  '<div class="kv"><span>Nunggu proses cair</span><b>'+rp(sumOf(sold))+'</b></div>'+
+  '<div class="kv"><span>Menunggu proses pencairan</span><b>'+rp(sumOf(sold))+'</b></div>'+
   '<div class="kv"><span>Sudah cair</span><b>'+rp(sumOf(sett))+'</b></div>'+
   '<p class="fine" style="margin-bottom:0">Nominal = harga kesepakatanmu penuh, tanpa potongan. Fee Rp5.000 per barang ditanggung pembeli.</p></div>'+
  '<div class="panel pad" style="margin-bottom:12px"><h2>Rekening pencairan</h2>'+rek+'</div>'+
@@ -374,10 +374,10 @@ V.profil=function(){
  '<div class="g2"><div class="field"><label class="l">Bank / e-wallet</label><select class="f" id="prBank">'+bSel+'</select></div>'+
  '<div class="field"><label class="l">No. rekening</label><input class="f" id="prNo" inputmode="numeric" value="'+esc(SL.bank_no)+'" placeholder="mis. 1234567890" autocomplete="off"></div></div>'+
  '<button type="button" class="btn full" id="doSaveRek">Simpan rekening</button>'+
- '<p class="fine" style="margin:10px 0 0;text-align:center">Cuma dipakai buat transfer hasil titipan — nggak pernah tampil ke siapa pun.</p></div>'+
+ '<p class="fine" style="margin:10px 0 0;text-align:center">Hanya digunakan untuk transfer hasil titipan dan tidak pernah ditampilkan ke siapa pun.</p></div>'+
  '<div class="pink-panel" style="margin-bottom:14px"><h2 style="margin:0 0 6px">Good to know</h2>'+
- '<div class="ss" style="margin-bottom:6px"><b>Satu akun, dua peran.</b> Ini akun yang sama dengan yang kamu pakai belanja di halaman buyer — seller cuma peran tambahan.</div>'+
- '<div class="ss" style="margin-bottom:6px"><b>Anonim ke pembeli.</b> Username, bank, dan rekeningmu cuma dipakai internal — di katalog barangmu tayang sebagai konsinyasi LIL POCAS.</div>'+
+ '<div class="ss" style="margin-bottom:6px"><b>Satu akun, dua peran.</b> Ini akun yang sama dengan yang kamu pakai belanja di halaman buyer — seller hanya peran tambahan.</div>'+
+ '<div class="ss" style="margin-bottom:6px"><b>Anonim ke pembeli.</b> Username, bank, dan rekeningmu hanya dipakai internal — di katalog barangmu tayang sebagai konsinyasi LIL POCAS.</div>'+
  '<div class="ss"><b>Pencairan otomatis ke sini.</b> Dana titipan yang laku ditransfer ke rekening terdaftar, penuh sesuai harga kesepakatan.</div></div>'+
  '<div class="rowbtns"><button type="button" class="btn ghost" data-logout="1">Keluar dari akun</button><a class="btn wabtn" href="'+WA+'" target="_blank">'+I.wa+'Tanya Admin</a></div>'+
  '<div class="hand" style="text-align:center;margin-top:6px">data identitas & rekening tersimpan di browser ini</div>';
@@ -404,7 +404,7 @@ function openAvatarSheet(){
  var has=!!avGet(SES.username);
  openSheet(
   '<div style="font-weight:800;font-size:19px;margin-bottom:4px">Foto profil</div>'+
-  '<div class="ss" style="margin-bottom:14px">Satu foto buat akun buyer dan seller kamu.</div>'+
+  '<div class="ss" style="margin-bottom:14px">Satu foto untuk akun buyer dan seller kamu.</div>'+
   '<div style="display:flex;justify-content:center;margin-bottom:16px">'+avCoin(SES.username,avInitial(),"width:96px;height:96px;font-size:34px")+'</div>'+
   '<input type="file" id="avFile" accept="image/*" style="display:none">'+
   '<button type="button" class="btn full" data-avpick style="margin-bottom:8px">'+(has?"Ganti foto":"Pilih foto")+'</button>'+
@@ -414,13 +414,13 @@ function openAvatarSheet(){
 }
 function avProcess(file,done){
  if(!file)return;
- if(!/^image\//.test(file.type)){toast("Pilih file gambar ya");return}
- if(file.size>10*1024*1024){toast("Fotonya kegedean, maksimal 10 MB");return}
+ if(!/^image\//.test(file.type)){toast("Pilih file gambar");return}
+ if(file.size>10*1024*1024){toast("Ukuran foto terlalu besar, maksimal 10 MB");return}
  var fr=new FileReader();
- fr.onerror=function(){toast("Foto gagal dibaca, coba lagi")};
+ fr.onerror=function(){toast("Foto gagal dibaca, silakan coba lagi")};
  fr.onload=function(){
   var img=new Image();
-  img.onerror=function(){toast("Foto nggak bisa dibuka, coba file lain")};
+  img.onerror=function(){toast("Foto tidak dapat dibuka, silakan coba file lain")};
   img.onload=function(){
    var S=256,c=document.createElement("canvas"),w=img.naturalWidth,h=img.naturalHeight,m=Math.min(w,h),x;
    c.width=c.height=S;x=c.getContext("2d");
@@ -463,10 +463,10 @@ function loginAs(f){
 }
 function doLogin(){
  var u=($("lgUser").value||"").trim(),p=$("lgPass").value;
- if(!u){$("lgUser").classList.add("err");toast("Isi username dulu");return}
+ if(!u){$("lgUser").classList.add("err");toast("Isi username terlebih dahulu");return}
  $("lgUser").classList.remove("err");
  var f=findUser(u);
- if(!f){toast("Username belum terdaftar — daftar dulu di halaman buyer");return}
+ if(!f){toast("Username belum terdaftar — daftar terlebih dahulu di halaman buyer");return}
  if(f.pass!==p){$("lgPass").classList.add("err");toast("Password salah");return}
  $("lgPass").classList.remove("err");
  loginAs(f);
@@ -482,16 +482,16 @@ function doDemoLogin(){
 }
 function doLogout(){
  sesSet(null);SES=null;SL=null;TF="all";apPhoto=false;apType="official";
- fetch("/api/logout",{method:"POST",headers:{"Accept":"application/json"}}).catch(function(){}).then(function(){kickToBuyer("Udah keluar. Sampai jumpa!")});
+ fetch("/api/logout",{method:"POST",headers:{"Accept":"application/json"}}).catch(function(){}).then(function(){kickToBuyer("Kamu sudah keluar. Sampai jumpa!")});
 }
-function pickPhoto(){var i=document.createElement("input");i.type="file";i.accept="image/jpeg,image/png,image/webp";i.onchange=function(){var f=i.files&&i.files[0];if(!f)return;if(f.size>5*1024*1024){toast("Fotonya kegedean, maksimal 5 MB");return}apFile=f;apPhoto=true;var d=$("apDrop");if(d){d.classList.add("has");d.classList.remove("err");var q=d.querySelector(".ss");if(q)q.textContent=f.name}toast("Foto dipilih")};i.click()}
+function pickPhoto(){var i=document.createElement("input");i.type="file";i.accept="image/jpeg,image/png,image/webp";i.onchange=function(){var f=i.files&&i.files[0];if(!f)return;if(f.size>5*1024*1024){toast("Ukuran foto terlalu besar, maksimal 5 MB");return}apFile=f;apPhoto=true;var d=$("apDrop");if(d){d.classList.add("has");d.classList.remove("err");var q=d.querySelector(".ss");if(q)q.textContent=f.name}toast("Foto dipilih")};i.click()}
 function buildFD(o){var fd=new FormData();Object.keys(o).forEach(function(k){fd.append(k,o[k]==null?"":o[k])});if(apFile)fd.append("photo",apFile);return fd}
 function doAjuk(){
  var name=$("apName").value.trim(),ver=$("apVer").value.trim(),price=parseInt($("apPrice").value,10)||0,bad=false;
  [["apName",name],["apVer",ver]].forEach(function(p){var el=$(p[0]);if(!p[1]){el.classList.add("err");bad=true}else el.classList.remove("err")});
  if(!(price>0)){$("apPrice").classList.add("err");bad=true}else $("apPrice").classList.remove("err");
  if(!apPhoto||!apFile){$("apDrop").classList.add("err");bad=true}else $("apDrop").classList.remove("err");
- if(bad){toast("Masih ada yang belum diisi");return}
+ if(bad){toast("Masih ada kolom yang belum diisi");return}
  var cat=1;
  MD.categories.forEach(function(c){if(c.category_name==="Photocard")cat=c.category_id});
  var btn=$("doAjuk");btn.disabled=true;
@@ -500,16 +500,16 @@ function doAjuk(){
    type:(UNOFFICIAL_OPEN?apType:"official"),origin_country:$("apOrg").value,condition_grade:$("apCond").value,agreed_price:price,description:ver})
  }).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})}).then(function(x){
   btn.disabled=false;
-  if(!x.ok){toast(x.j.message||"Pengajuan gagal, cek isian");return}
+  if(!x.ok){toast(x.j.message||"Pengajuan gagal, periksa kembali isian");return}
   apPhoto=false;apType="official";
-  apFile=null;toast("Pengajuan terkirim — nunggu ACC admin ya");
+  apFile=null;toast("Pengajuan terkirim — menunggu persetujuan admin");
   loadItems(function(){go("titipan")});
  }).catch(function(){btn.disabled=false;toast("Gagal terhubung ke server")});
 }
 function doResi(id){
  var it=cFind(id);if(!it)return;
  var r=($("rsInput").value||"").trim();
- if(r.length<5){$("rsInput").classList.add("err");toast("Resi kayaknya belum lengkap");return}
+ if(r.length<5){$("rsInput").classList.add("err");toast("Nomor resi sepertinya belum lengkap");return}
  SL.resi=SL.resi||{};
  if(it.status!=="awaiting_ship"){
   SL.resi[id]=r;slSave();closeSheet();
@@ -524,7 +524,7 @@ function doResi(id){
   btn.disabled=false;
   if(!x.ok){toast(x.j.message||"Gagal menandai terkirim");return}
   SL.resi[id]=r;slSave();closeSheet();
-  toast("Resi tercatat — barang otw ke gudang");
+  toast("Resi tercatat — barang dalam perjalanan ke gudang");
   loadItems(function(){softRender()});
  }).catch(function(){btn.disabled=false;toast("Gagal terhubung ke server")});
 }
@@ -534,15 +534,15 @@ function doCancel(id){
 }
 function simNext(id){
  var it=cFind(id);if(!it)return;
- if(it.status==="pending"){it.status="approved";it.approvedAt=today();toast("Di-ACC admin — siap kirim ke gudang")}
- else if(it.status==="in_transit"){it.status="stored";it.storedAt=today();toast("Gudang nerima & lolos cek — kartu tayang di katalog")}
- else if(it.status==="stored"){it.status="sold";it.soldAt=today();toast("Ada yang beli! Dananya lagi diproses buat dicairkan")}
+ if(it.status==="pending"){it.status="approved";it.approvedAt=today();toast("Disetujui admin — siap dikirim ke gudang")}
+ else if(it.status==="in_transit"){it.status="stored";it.storedAt=today();toast("Gudang menerima barang dan lolos pengecekan — kartu tayang di katalog")}
+ else if(it.status==="stored"){it.status="sold";it.soldAt=today();toast("Barang terjual! Dana sedang diproses untuk dicairkan")}
  else if(it.status==="sold"){it.status="settled";it.settledAt=today();toast("Transfer terkirim ke rekening terdaftar")}
  slSave();softRender();
 }
 function doSaveRek(){
  var b=$("prBank").value,no=($("prNo").value||"").trim();
- if((b&&!no)||(!b&&no)){toast("Bank & no. rekening diisi barengan ya");return}
+ if((b&&!no)||(!b&&no)){toast("Bank dan no. rekening harus diisi bersamaan");return}
  SL.bank=b;SL.bank_no=no;slSave();
  toast(b?"Rekening tersimpan":"Rekening dikosongkan");softRender();
 }
@@ -562,7 +562,7 @@ function openEdit(id){
  '<div class="field"><label class="l">Deskripsi*</label><input class="f" id="edVer" value="'+esc(it.ver)+'" autocomplete="off"></div>'+
  '<div class="g2"><div class="field"><label class="l">Kondisi</label><select class="f" id="edCond">'+cSel+'</select></div>'+
  '<div class="field"><label class="l">Negara rilis</label><select class="f" id="edOrg">'+oSel+'</select></div></div>'+
- '<div class="field"><label class="l">Harga yang kamu mau terima (Rp) *</label><input class="f" id="edPrice" type="number" inputmode="numeric" value="'+it.price+'" autocomplete="off"></div>'+
+ '<div class="field"><label class="l">Harga yang ingin kamu terima (Rp) *</label><input class="f" id="edPrice" type="number" inputmode="numeric" value="'+it.price+'" autocomplete="off"></div>'+
  '<div class="field"><label class="l">Ganti foto (boleh dikosongkan)</label><input class="f" id="edPhoto" type="file" accept="image/jpeg,image/png,image/webp"></div>'+
  '<button type="button" class="btn full" data-doedit="'+it.id+'">Simpan perubahan</button>'+
  '<button type="button" class="btn ghost full" data-sheet-close style="margin-top:8px">Batal</button>');
@@ -572,9 +572,9 @@ function doEdit(id){
  var name=$("edName").value.trim(),ver=$("edVer").value.trim(),price=parseInt($("edPrice").value,10)||0,bad=false;
  [["edName",name],["edVer",ver]].forEach(function(p){var el=$(p[0]);if(!p[1]){el.classList.add("err");bad=true}else el.classList.remove("err")});
  if(!(price>0)){$("edPrice").classList.add("err");bad=true}else $("edPrice").classList.remove("err");
- if(bad){toast("Masih ada yang belum diisi");return}
+ if(bad){toast("Masih ada kolom yang belum diisi");return}
  var f=$("edPhoto").files&&$("edPhoto").files[0];
- if(f&&f.size>5*1024*1024){toast("Fotonya kegedean, maksimal 5 MB");return}
+ if(f&&f.size>5*1024*1024){toast("Ukuran foto terlalu besar, maksimal 5 MB");return}
  var cat=1;
  MD.categories.forEach(function(c){if(c.category_name==="Photocard")cat=c.category_id});
  var fd=new FormData();
@@ -592,7 +592,7 @@ function doEdit(id){
  fetch("/api/seller/consignments/"+id,{method:"POST",headers:{"Accept":"application/json"},body:fd})
  .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})})
  .then(function(x){
-  if(!x.ok){toast(x.j.message||"Gagal menyimpan, cek isian");return}
+  if(!x.ok){toast(x.j.message||"Gagal menyimpan, periksa kembali isian");return}
   closeSheet();toast("Titipan diperbarui");
   loadItems(function(){softRender()});
  }).catch(function(){toast("Gagal terhubung ke server")});
@@ -629,11 +629,11 @@ document.addEventListener("click",function(e){
    if(false){
     apPhoto=!apPhoto;var d=$("apDrop");
     if(d){d.classList.toggle("has",apPhoto);d.classList.remove("err")}
-    toast(apPhoto?"Foto kepasang (placeholder)":"Foto dilepas");return}
+    toast(apPhoto?"Foto terpasang (placeholder)":"Foto dilepas");return}
    if(t.hasAttribute("data-jenis")){openJenis();return}
    if((a=t.getAttribute("data-picktype"))){pickJenis(a);return}
    if((a=t.getAttribute("data-startadd"))){apType=a;closeSheet();cur="ajukan";render();window.scrollTo(0,0);return}
-   if(t.hasAttribute("data-soon")){toast("Unofficial (merch) coming soon — sabar ya");return}
+   if(t.hasAttribute("data-soon")){toast("Unofficial (merch) segera hadir");return}
    if((a=t.getAttribute("data-tf"))){TF=a;softRender();return}
    if((a=t.getAttribute("data-resi"))){openResi(parseInt(a,10));return}
    if((a=t.getAttribute("data-edit"))){openEdit(parseInt(a,10));return}

@@ -43,13 +43,13 @@ function isAdmin(){
 }
 function loadPay(cb){
  api("/api/admin/payments").then(function(x){
-  if(x.ok)PAY=x.j.data||[];else toast(x.j.message||"Gagal ambil bukti bayar");
+  if(x.ok)PAY=x.j.data||[];else toast(x.j.message||"Gagal memuat bukti bayar");
   if(cb)cb();
  }).catch(function(){toast("Gagal terhubung ke server")});
 }
 function loadCon(cb){
  api("/api/admin/consignments?status="+encodeURIComponent(SS.con)).then(function(x){
-  if(x.ok)CON=x.j.data||[];else toast(x.j.message||"Gagal ambil titipan");
+  if(x.ok)CON=x.j.data||[];else toast(x.j.message||"Gagal memuat titipan");
   if(cb)cb();
  }).catch(function(){toast("Gagal terhubung ke server")});
 }
@@ -61,16 +61,16 @@ function loadPend(cb){
 }
 function loadWtb(cb){
  api("/api/admin/wtb").then(function(x){
-  if(x.ok)WTB=Array.isArray(x.j)?x.j:(x.j.data||[]);else toast(x.j.message||"Gagal ambil request WTB");
+  if(x.ok)WTB=Array.isArray(x.j)?x.j:(x.j.data||[]);else toast(x.j.message||"Gagal memuat request WTB");
   if(cb)cb();
  }).catch(function(){toast("Gagal terhubung ke server")});
 }
 function loadPrd(cb){
  Promise.all([api("/api/products"),api("/api/admin/consignments?status=listed")]).then(function(a){
   var x=a[0],c=a[1],titip={};
-  if(!c.ok){PRD=[];toast("Gagal ambil data titipan");if(cb)cb();return}
+  if(!c.ok){PRD=[];toast("Gagal memuat data titipan");if(cb)cb();return}
   (c.j.data||[]).forEach(function(k){titip[k.product_code]=1});
-  if(x.ok)PRD=(x.j.data||[]).filter(function(p){return !titip[p.product_code]});else toast((x.j&&x.j.message)||"Gagal ambil produk");
+  if(x.ok)PRD=(x.j.data||[]).filter(function(p){return !titip[p.product_code]});else toast((x.j&&x.j.message)||"Gagal memuat produk");
   if(cb)cb();
  }).catch(function(){toast("Gagal terhubung ke server")});
 }
@@ -113,7 +113,7 @@ function header(){
 function stat(k,v){return '<div class="stat"><div class="sk">'+k+'</div><div class="sv">'+v+'</div></div>'}
 function seg(key,opts){return '<div class="seg" style="margin-bottom:14px">'+opts.map(function(o){return '<button type="button" class="'+(SS[key]===o[0]?"on":"")+'" data-seg="'+key+':'+o[0]+'">'+o[1]+'</button>'}).join("")+'</div>'}
 function head(t,c){return '<div class="pagehead"><h1>'+t+'</h1><span class="c">'+(c||"")+'</span></div>'}
-var CST={pending:["Nunggu ACC","pink"],approved:["Di-ACC","ink"],in_transit:["Otw ke gudang","ink"],listed:["Tayang","ok"],awaiting_ship:["Nunggu kirim","pink"],sold:["Laku","ok"],settled:["Dana cair","ok"],rejected:["Ditolak",""]};
+var CST={pending:["Menunggu ACC","pink"],approved:["Disetujui","ink"],in_transit:["Menuju gudang","ink"],listed:["Tayang","ok"],awaiting_ship:["Menunggu pengiriman","pink"],sold:["Laku","ok"],settled:["Dana cair","ok"],rejected:["Ditolak",""]};
 function cchip(st){var c=CST[st]||[st,""];return '<span class="chip '+c[1]+'">'+c[0]+'</span>'}
 function payItems(p){
  var a=(p.items||[]).map(function(i){return esc(i.product_name)+(i.qty>1?" ×"+i.qty:"")});
@@ -138,10 +138,10 @@ V.lock=function(){
 
 V.dash=function(){
  function todo(g,t,s,n){return '<div class="srow" data-go="'+g+'" style="cursor:pointer;align-items:center"><div class="grow"><div class="mname">'+t+'</div><div class="ss">'+s+'</div></div><span class="chip ink">'+n+'</span></div>'}
- var todos=(PAY.length?todo("trx","Bukti bayar nunggu verifikasi","Verifikasi biar poin & gudang jalan",PAY.length):"")+
-  (NPEND?todo("con","Pengajuan titipan nunggu ACC","Cek barangnya, lalu ACC atau tolak",NPEND):"");
+ var todos=(PAY.length?todo("trx","Bukti bayar menunggu verifikasi","Verifikasi agar poin dan proses gudang dapat berjalan",PAY.length):"")+
+  (NPEND?todo("con","Pengajuan titipan menunggu persetujuan","Periksa barangnya, lalu setujui atau tolak",NPEND):"");
  return head("Halo, Admin","ringkasan")+
- '<div class="statgrid stag" style="margin-bottom:14px">'+stat("Nunggu verifikasi",PAY.length)+stat("Titipan nunggu ACC",NPEND)+'</div>'+
+ '<div class="statgrid stag" style="margin-bottom:14px">'+stat("Menunggu verifikasi",PAY.length)+stat("Titipan menunggu persetujuan",NPEND)+'</div>'+
  '<h2>Perlu ditindak</h2>'+(todos||'<div class="panel"><div class="empty" style="padding:26px 20px">Semua sudah beres.</div></div>')+
  '<div class="rowbtns" style="margin-top:22px"><button type="button" class="btn ghost sm" data-refresh>Muat ulang data</button><button type="button" class="btn ghost sm" data-logout>Keluar admin</button></div>';
 };
@@ -150,7 +150,7 @@ V.trx=function(){
  var rows=PAY.map(function(p){
   return '<div class="srow" data-ord="'+p.payment_id+'" style="cursor:pointer"><div class="ith" style="overflow:hidden;padding:0">'+payImg(p)+'</div><div class="grow"><div class="mname">Order #'+p.order_id+' · @'+esc(p.username)+'</div><div class="ss">'+payItems(p)+'</div><div class="mono" style="margin-top:3px">'+fWhen(p.order_created_at)+' · '+esc(p.method)+'</div>'+
   '<div class="rowbtns" style="margin-top:9px"><button type="button" class="btn sm" data-vfy="'+p.payment_id+'">Verifikasi</button><button type="button" class="btn ghost sm" data-rjt="'+p.payment_id+'">Tolak</button></div></div>'+
-  '<div class="rcol"><div class="price">'+rp(p.amount)+'</div><span class="chip pink">Nunggu verifikasi</span></div></div>';
+  '<div class="rcol"><div class="price">'+rp(p.amount)+'</div><span class="chip pink">Menunggu verifikasi</span></div></div>';
  }).join("")||'<div class="panel"><div class="empty">Tidak ada bukti bayar yang menunggu verifikasi.</div></div>';
  return head("Transaksi",PAY.length+" menunggu")+'<p class="fine" style="margin-top:0">Klik satu baris untuk melihat bukti bayarnya.</p>'+rows;
 };
@@ -166,7 +166,7 @@ V.con=function(){
   '<div class="rcol"><div class="price">'+rp(c.agreed_price)+'</div><div class="mono">katalog '+rp(c.price)+'</div>'+cchip(c.status)+'</div></div>';
  }).join("")||'<div class="panel"><div class="empty">Tidak ada titipan di status ini.</div></div>';
  return head("Titipan",CON.length+" barang")+
- seg("con",[["pending","Nunggu ACC"],["approved","Siap tayang"],["listed","Tayang"],["awaiting_ship","Nunggu kirim"],["in_transit","Otw gudang"],["sold","Laku"],["settled","Dana cair"],["rejected","Ditolak"]])+rows;
+ seg("con",[["pending","Menunggu ACC"],["approved","Siap tayang"],["listed","Tayang"],["awaiting_ship","Menunggu pengiriman"],["in_transit","Menuju gudang"],["sold","Laku"],["settled","Dana cair"],["rejected","Ditolak"]])+rows;
 };
 
 /* ===== REQUEST WTB ===== */
@@ -253,7 +253,7 @@ function savePrd(id){
  };
  if(!id)body.is_active=true;var fd=new FormData();Object.keys(body).forEach(function(k){fd.append(k,body[k]===true?"1":body[k])});if(img)fd.append("photo",img);if(id)fd.append("_method","PUT");
  api(id?"/api/products/"+id:"/api/products","POST",fd).then(function(x){
-  if(!x.ok){toast(errMsg(x,"Gagal menyimpan produk. Cek isian."));return}
+  if(!x.ok){toast(errMsg(x,"Gagal menyimpan produk. Periksa kembali isian."));return}
   closeSheet();toast((x.j&&x.j.message)||"Berhasil");loadPrd(function(){softRender()});
  }).catch(function(){toast("Gagal terhubung ke server")});
 }
@@ -261,14 +261,14 @@ function openDel(id){
  var p=findPrd(id);if(!p)return;
  openSheet('<div style="font-weight:800;font-size:19px;margin-bottom:6px">Hapus produk?</div>'+
   '<div class="mname">'+esc(p.product_name)+'</div><div class="mono" style="margin:4px 0 10px">'+esc(p.product_code)+' · stok '+p.stock+'</div>'+
-  '<p class="fine" style="margin-top:0">Produk dihapus permanen. Kalau produk ini sudah pernah dipesan, jadi titipan, atau masuk wishlist, penghapusan akan ditolak.</p>'+
+  '<p class="fine" style="margin-top:0">Produk dihapus permanen. Jika produk ini sudah pernah dipesan, menjadi titipan, atau masuk wishlist, penghapusan akan ditolak.</p>'+
   '<button type="button" class="btn full" data-pdelok="'+p.product_id+'" style="margin-bottom:8px">Ya, hapus</button>'+
   '<button type="button" class="btn ghost full" data-sheet-close>Batal</button>');
 }
 function doDel(id){
  api("/api/products/"+id,"DELETE").then(function(x){
   closeSheet();
-  if(!x.ok){toast(errMsg(x,"Produk ini sudah dipakai pesanan, titipan, atau wishlist, jadi tidak bisa dihapus"));return}
+  if(!x.ok){toast(errMsg(x,"Produk ini sudah dipakai pesanan, titipan, atau wishlist, sehingga tidak dapat dihapus"));return}
   toast((x.j&&x.j.message)||"Berhasil");loadPrd(function(){softRender()});
  }).catch(function(){toast("Gagal terhubung ke server")});
 }
@@ -286,7 +286,7 @@ function loadRep(){
  Promise.all(u.map(function(k){return api("/api/admin/reports/"+k)})).then(function(a){
   REP={};u.forEach(function(k,i){REP[k]=(a[i].ok&&Array.isArray(a[i].j))?a[i].j:[]});
   if(cur==="rep")softRender();
- }).catch(function(){toast("Gagal ambil laporan")});
+ }).catch(function(){toast("Gagal memuat laporan")});
 }
 V.rep=function(){
  if(!REP)return head("Laporan","memuat...")+'<div class="panel"><div class="empty">Memuat laporan...</div></div>';
@@ -389,7 +389,7 @@ function dayChart(r,daily){
  }).join("");
  return '<div class="panel" style="padding:14px 18px;margin-bottom:14px"><h2>Omzet per hari</h2><div style="overflow-x:auto"><div style="display:flex;align-items:flex-end;gap:6px;height:170px;padding-top:6px;min-width:'+(days>10?days*30:0)+'px">'+cols+'</div></div></div>';
 }
-var STL={paid:"Lunas",verifying:"Nunggu verifikasi",rejected:"Ditolak",pending:"Belum bayar"};
+var STL={paid:"Lunas",verifying:"Menunggu verifikasi",rejected:"Ditolak",pending:"Belum bayar"};
 function sumHtml(){
  var sg='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px"><div style="flex:1;min-width:240px">'+seg("per",[["7","7 hari"],["30","30 hari"],["m","Bulan ini"]]).replace('margin-bottom:14px','margin-bottom:0')+'</div><button type="button" class="btn ghost sm" data-csv="sum">Unduh Excel</button></div>';
  if(!SUM)return sg+'<div class="panel"><div class="empty">Memuat ringkasan...</div></div>';

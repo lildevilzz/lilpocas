@@ -40,19 +40,19 @@ function closeSheet(){$("sheet").classList.remove("on")}
 
 function loadInb(cb){
  api("/api/warehouse/consignments?status=in_transit").then(function(x){
-  if(x.ok)INB=x.j.data||[];else toast(x.j.message||"Gagal ambil titipan masuk");
+  if(x.ok)INB=x.j.data||[];else toast(x.j.message||"Gagal memuat titipan masuk");
   if(cb)cb();
  }).catch(function(){toast("Gagal terhubung ke server")});
 }
 function loadStk(cb){
  api("/api/warehouse/consignments?status=listed").then(function(x){
-  if(x.ok)STK=x.j.data||[];else toast(x.j.message||"Gagal ambil stok");
+  if(x.ok)STK=x.j.data||[];else toast(x.j.message||"Gagal memuat stok");
   if(cb)cb();
  }).catch(function(){toast("Gagal terhubung ke server")});
 }
 function loadOut(cb){
  api("/api/warehouse/shipments?status="+encodeURIComponent(SS.out)).then(function(x){
-  if(x.ok)OUT=x.j.data||[];else toast(x.j.message||"Gagal ambil kiriman");
+  if(x.ok)OUT=x.j.data||[];else toast(x.j.message||"Gagal memuat kiriman");
   if(cb)cb();
  }).catch(function(){toast("Gagal terhubung ke server")});
 }
@@ -112,10 +112,10 @@ V.lock=function(){
 
 V.dash=function(){
  function todo(g,t,s,n){return '<div class="srow" data-go="'+g+'" style="cursor:pointer;align-items:center"><div class="grow"><div class="mname">'+t+'</div><div class="ss">'+s+'</div></div><span class="chip ink">'+n+'</span></div>'}
- var todos=(INB.length?todo("inb","Titipan otw ke gudang","Terima dan cek barangnya",INB.length):"")+
-  (NREQ?todo("out","Kiriman minta diproses","Packing lalu kirim ke buyer",NREQ):"");
+ var todos=(INB.length?todo("inb","Titipan dalam perjalanan ke gudang","Terima dan cek barangnya",INB.length):"")+
+  (NREQ?todo("out","Kiriman menunggu diproses","Packing lalu kirim ke buyer",NREQ):"");
  return head("Halo, Gudang","ringkasan")+
- '<div class="statgrid stag" style="margin-bottom:14px">'+stat("Titipan otw",INB.length)+stat("Stok tayang",STK.length)+stat("Kiriman nunggu",NREQ)+'</div>'+
+ '<div class="statgrid stag" style="margin-bottom:14px">'+stat("Titipan dalam perjalanan",INB.length)+stat("Stok tayang",STK.length)+stat("Kiriman menunggu",NREQ)+'</div>'+
  '<h2>Perlu ditindak</h2>'+(todos||emptyBox("Semua sudah beres."))+
  '<div class="rowbtns" style="margin-top:22px"><button type="button" class="btn ghost sm" data-refresh>Muat ulang data</button><button type="button" class="btn ghost sm" data-logout>Keluar</button></div>';
 };
@@ -124,7 +124,7 @@ V.inb=function(){
  var rows=INB.map(function(c){
   return '<div class="srow"><div class="ith" style="overflow:hidden;padding:0">'+(c.image_url?'<a href="/storage/'+encodeURI(c.image_url)+'" target="_blank" rel="noopener"><img src="/storage/'+encodeURI(c.image_url)+'" alt="foto" style="width:100%;height:100%;object-fit:cover;display:block"></a>':'KSN')+'</div><div class="grow"><div class="mname">'+esc(c.product_name)+'</div><div class="mono" style="margin-top:3px">'+esc(c.product_code)+' · seller #'+c.seller_id+'</div>'+
   '<div class="rowbtns" style="margin-top:9px"><button type="button" class="btn sm" data-good="'+c.consignment_id+'">Bagus</button><button type="button" class="btn ghost sm" data-bad="'+c.consignment_id+'">Rusak</button></div></div>'+
-  '<div class="rcol"><div class="price">'+rp(c.agreed_price)+'</div><span class="chip pink">Otw ke gudang</span></div></div>';
+  '<div class="rcol"><div class="price">'+rp(c.agreed_price)+'</div><span class="chip pink">Menuju gudang</span></div></div>';
  }).join("")||emptyBox("Tidak ada titipan yang sedang dalam perjalanan.");
  return head("Titipan masuk",INB.length+" paket")+'<p class="fine" style="margin-top:0">Cek barangnya, lalu catat Bagus atau Rusak. Admin yang mengonfirmasi hasilnya.</p>'+rows;
 };
