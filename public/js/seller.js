@@ -110,6 +110,7 @@ function loadItems(cb){
     cond:r.condition_grade,org:r.origin_country,type:r.type,price:Math.round(Number(r.agreed_price)),status:DBST[r.status]||r.status,photo:true,img:r.image_url||null,
     created:fmtDB(r.submitted_at),approvedAt:"",resi:(SL.resi||{})[r.consignment_id]||"",shippedAt:"",storedAt:"",soldAt:fmtDB(r.settled_at),settledAt:fmtDB(r.settled_at)};
   });
+  if(j.bank&&j.bank.bank_name){SL.bank=j.bank.bank_name;SL.bank_no=j.bank.bank_account_no||"";}
   slSave();if(cb)cb();
  }).catch(function(){toast("Gagal memuat data titipan")});
 }
@@ -361,7 +362,8 @@ V.uang=function(){
   '<div class="step"><span class="sdot"></span><div><div class="st">Transfer ke rekening</div><div class="ss">Dicairkan via transfer ke rekening terdaftar, penuh sesuai kesepakatan.</div></div></div></div></div>'+
  '<h2>Rincian per barang</h2>'+rows+
  '<p class="fine" style="margin:12px 2px">Semua pencairan dikirim via transfer ke rekening terdaftar, maks 2 hari kerja setelah barang laku.</p>'+
- '<a class="btn wabtn full" href="'+WA+'" target="_blank">'+I.wa+'Tanya Admin soal pencairan</a>';
+ (sold.length?'<a class="btn wabtn full" href="'+WA+'?text='+encodeURIComponent('Halo Admin, saya @'+SES.username+' mau ajukan pencairan dana untuk '+sold.length+' barang ('+sold.map(function(it){return it.code}).join(", ")+'), total '+rp(sumOf(sold))+'. Rekening: '+(SL.bank?SL.bank+' '+SL.bank_no:'belum diatur')+'. Terima kasih.')+'" target="_blank" rel="noopener">'+I.wa+'Ajukan pencairan ('+rp(sumOf(sold))+')</a><div style="height:8px"></div>':'')+
+ '<a class="btn ghost full" href="'+WA+'" target="_blank" rel="noopener">Tanya Admin soal pencairan</a>';
 };
 
 V.profil=function(){

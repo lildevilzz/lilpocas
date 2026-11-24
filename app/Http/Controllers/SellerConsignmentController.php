@@ -44,7 +44,17 @@ class SellerConsignmentController extends Controller
             )
             ->get();
 
-        return response()->json(['status' => 'success', 'data' => $rows]);
+        $bank = null;
+        try {
+            $bank = DB::table('seller_profiles')
+                ->where('user_id', Auth::id())
+                ->select('bank_name', 'bank_account_no')
+                ->first();
+        } catch (\Throwable $e) {
+            $bank = null;
+        }
+
+        return response()->json(['status' => 'success', 'data' => $rows, 'bank' => $bank]);
     }
 
     public function store(Request $request)

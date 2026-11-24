@@ -796,6 +796,7 @@ var DEMO_SELLER={status:"approved",shopee:"https://shopee.co.id/rin_demo_shop",i
 /* akun demo SELALU buyer + seller (di-ACC), walau localStorage-nya sisa data pengajuan lama */
 function sellerApp(){var k=sellerKey();if(!k)return {status:"none"};
  var s=session();
+ if(s&&Number(s.role_id)===2){return {status:"approved",shopee:"",ig:"",tt:"",note:"Seller terdaftar",at:0,decidedAt:0}}
  if(s&&String(s.username).toLowerCase()===DEMO_USER){var d=JSON.parse(JSON.stringify(DEMO_SELLER));d.at=d.decidedAt=Date.now();lsSet(k,JSON.stringify(d));return d}
  try{return JSON.parse(lsGet(k)||"null")||{status:"none"}}catch(e){return {status:"none"}}}
 function sellerAppSave(x){var k=sellerKey();if(k)lsSet(k,JSON.stringify(x))}

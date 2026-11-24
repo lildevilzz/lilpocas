@@ -1,4 +1,3 @@
-
 -- ============================================
 -- HAK AKSES DATABASE LIL POCAS
 -- ============================================
@@ -137,6 +136,9 @@ GRANT USAGE ON SEQUENCE
     products_product_id_seq,
     consignments_consignment_id_seq
 TO lilpocas_seller;
+
+-- seller boleh membaca rekening sendiri (dipakai halaman Uang seller)
+GRANT SELECT (user_id, bank_name, bank_account_no) ON seller_profiles TO lilpocas_seller;
 
 
 -- ============================================
