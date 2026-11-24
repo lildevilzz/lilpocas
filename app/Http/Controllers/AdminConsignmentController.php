@@ -28,6 +28,8 @@ class AdminConsignmentController extends Controller
                 'c.approved_by',
                 'u.username as seller_username',
                 'sp.shop_name as seller_shop',
+                'sp.bank_name as seller_bank',
+                'sp.bank_account_no as seller_bank_no',
                 'p.product_id',
                 'p.product_code',
                 'p.product_name',
@@ -78,7 +80,7 @@ class AdminConsignmentController extends Controller
         return response()->json(['status' => 'success', 'message' => 'Titipan ditayangkan di katalog.']);
     }
 
-        public function confirm(Request $request, $id)
+    public function confirm(Request $request, $id)
     {
         $note = trim((string) $request->input('note', ''));
 
@@ -96,7 +98,7 @@ class AdminConsignmentController extends Controller
         return response()->json(['status' => 'success', 'message' => 'Hasil cek dikonfirmasi.']);
     }
 
-        public function settle($id)
+    public function settle($id)
     {
         try {
             DB::statement('CALL sp_settle_consignment(?, ?)', [(int) $id, (int) Auth::id()]);
