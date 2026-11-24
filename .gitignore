@@ -32,3 +32,4 @@ backup_*.sql
 pg_dump
 cek-tulis.txt
 setup_roles.sql
+*.backup

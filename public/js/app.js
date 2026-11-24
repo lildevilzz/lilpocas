@@ -608,7 +608,7 @@ async function loadLockerFromAPI(){
   render(false);
  }
 }
-function go(page,id){cur=page;if(id)detailId=id;render();if(page==="locker")loadLockerFromAPI();if(page==="freebies")loadFreebies()}
+function go(page,id){cur=page;if(id)detailId=id;render();if(page==="locker")loadLockerFromAPI();if(page==="freebies")loadFreebies();if(page==="me")loadSapp()}
 function render(){
  header();
  if(V[cur]){app.innerHTML='<main class="page-in" style="max-width:1104px;margin:0 auto;padding:22px clamp(18px,4.5vw,48px) 50px">'+V[cur]()+"</main>"}
@@ -794,12 +794,22 @@ function sellerKey(){var s=session();return s?"pc_sellerapp_"+s.username:null}
 var DEMO_USER="rin_enha";
 var DEMO_SELLER={status:"approved",shopee:"https://shopee.co.id/rin_demo_shop",ig:"@rin_enha",tt:"",note:"Akun demo",at:0,decidedAt:0};
 /* akun demo SELALU buyer + seller (di-ACC), walau localStorage-nya sisa data pengajuan lama */
+var SAPP=null;
 function sellerApp(){var k=sellerKey();if(!k)return {status:"none"};
  var s=session();
  if(s&&Number(s.role_id)===2){return {status:"approved",shopee:"",ig:"",tt:"",note:"Seller terdaftar",at:0,decidedAt:0}}
  if(s&&String(s.username).toLowerCase()===DEMO_USER){var d=JSON.parse(JSON.stringify(DEMO_SELLER));d.at=d.decidedAt=Date.now();lsSet(k,JSON.stringify(d));return d}
- try{return JSON.parse(lsGet(k)||"null")||{status:"none"}}catch(e){return {status:"none"}}}
+ if(!SAPP)return {status:"none"};
+ return {status:SAPP.status,shopee:SAPP.shopee_url||"",ig:SAPP.instagram||"",tt:SAPP.tiktok||"",note:SAPP.note||"",reason:SAPP.reject_reason||"",fromServer:true};}
 function sellerAppSave(x){var k=sellerKey();if(k)lsSet(k,JSON.stringify(x))}
+function loadSapp(){
+ var s=session();
+ if(!s||Number(s.role_id)!==1)return;
+ fetch("/api/seller-application",{headers:{"Accept":"application/json"}})
+ .then(function(r){return r.json().catch(function(){return {}}).then(function(j){return {ok:r.ok,j:j}})})
+ .then(function(x){if(x.ok){SAPP=x.j.data||null;if(cur==="me")render(false)}})
+ .catch(function(){});
+}
 function goSeller(){window.location.href="/seller"}
 function sellerStatusText(){
  var st=sellerApp().status;
@@ -808,7 +818,9 @@ function sellerStatusText(){
 function openSellerSheet(){
  if(!isLoggedIn){toast("Silakan log in atau daftar terlebih dahulu");return}
  var x=sellerApp();
- if(x.status==="approved"){goSeller();return}
+ if(x.status==="approved"){
+  if(x.fromServer){toast("Pengajuan disetujui. Log out lalu login lagi untuk membuka Seller Center.");return}
+  goSeller();return}
  var wa='<a class="btn wabtn full" style="text-decoration:none;margin-bottom:8px" href="'+WA+'?text='+encodeURIComponent("Halo Admin LIL POCAS, aku mau tanya soal pengajuan seller (@"+USER+")")+'" target="_blank">Tanya Admin via WhatsApp</a>';
  if(x.status==="pending"){
   openSheet(
@@ -843,8 +855,15 @@ function doSellerApply(){
  $("slIg").classList.remove("err");$("slTt").classList.remove("err");
  if(!okShop){toast("Masukkan link toko Shopee yang valid");return}
  if(!ig&&!tt){$("slIg").classList.add("err");$("slTt").classList.add("err");toast("Isi minimal satu akun media sosial");return}
- sellerAppSave({status:"pending",shopee:sh,ig:ig,tt:tt,note:note,at:Date.now()});
- closeSheet();render(false);toast("Pengajuan terkirim — menunggu persetujuan Admin");
+ if(!/^https?:\/\//i.test(sh))sh="https://"+sh;
+ var btn=$("doSellerApply");btn.disabled=true;
+ fetch("/api/seller-application",{method:"POST",headers:{"Accept":"application/json","Content-Type":"application/json"},body:JSON.stringify({shopee_url:sh,instagram:ig||null,tiktok:tt||null,note:note||null})})
+ .then(function(r){return r.json().catch(function(){return {}}).then(function(j){return {ok:r.ok,status:r.status,j:j}})})
+ .then(function(x){
+  if(x.status===401){closeSheet();toast("Sesi habis, silakan login ulang");return}
+  if(!x.ok){btn.disabled=false;var m=x.j.message||"Pengajuan gagal";if(x.j.errors){var k0=Object.keys(x.j.errors)[0];if(k0)m=x.j.errors[k0][0]}toast(m);return}
+  closeSheet();toast(x.j.message||"Pengajuan terkirim");loadSapp();
+ }).catch(function(){btn.disabled=false;toast("Gagal terhubung ke server")});
 }
 /* [DEMO] simulasi keputusan admin — hapus pas production */
 function simSeller(act){
@@ -954,7 +973,7 @@ function bindAuth(){
  var demo=$("demoLogin");
  if(demo)demo.onclick=function(){toast("Login demo tidak menggunakan akun PostgreSQL. Gunakan login akun terdaftar.")};
 }
-function doLogout(){PTSBAL=null;RW=null;
+function doLogout(){PTSBAL=null;RW=null;SAPP=null;
  saveUserData();
  fetch("/api/logout",{method:"POST",headers:{"Accept":"application/json"}}).catch(function(){});
  setSession(null);applySession();resetUserState();

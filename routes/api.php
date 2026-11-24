@@ -67,6 +67,12 @@ Route::middleware([
         Route::get('/points', [\App\Http\Controllers\RedeemController::class, 'index']);
         Route::post('/redeem', [\App\Http\Controllers\RedeemController::class, 'store']);
     });
+
+    // Hanya buyer (1) yang boleh mengajukan jadi seller
+    Route::middleware('role:1')->group(function () {
+        Route::get('/seller-application', [\App\Http\Controllers\SellerApplicationController::class, 'mine']);
+        Route::post('/seller-application', [\App\Http\Controllers\SellerApplicationController::class, 'store']);
+    });
 });
 
 Route::middleware('role:2')->prefix('seller')->group(function () {
@@ -99,6 +105,10 @@ Route::middleware('role:3')->prefix('admin')->group(function () {
     Route::post('/consignments/{id}/publish', [\App\Http\Controllers\AdminConsignmentController::class, 'publish']);
      Route::post('/consignments/{id}/confirm', [\App\Http\Controllers\AdminConsignmentController::class, 'confirm']);
     Route::post('/consignments/{id}/settle', [\App\Http\Controllers\AdminConsignmentController::class, 'settle']);
+
+    Route::get('/seller-applications', [\App\Http\Controllers\AdminSellerApplicationController::class, 'index']);
+    Route::post('/seller-applications/{id}/approve', [\App\Http\Controllers\AdminSellerApplicationController::class, 'approve']);
+    Route::post('/seller-applications/{id}/reject', [\App\Http\Controllers\AdminSellerApplicationController::class, 'reject']);
     Route::get('/wtb', [\App\Http\Controllers\WtbController::class, 'adminIndex']);
 
     Route::get('/reports/monthly-sales', function () {
