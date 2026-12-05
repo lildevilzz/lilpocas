@@ -71,10 +71,15 @@ class WishlistController extends Controller
     public function save(Request $request, $productId)
     {
         $request->validate([
-            'amount' => 'nullable|integer|min:1|max:10000000',
-        ]);
+    'amount' => 'required|integer|min:1000|max:10000000',
+], [
+    'amount.required' => 'Isi nominal tabungan.',
+    'amount.integer'  => 'Nominal tabungan harus berupa angka.',
+    'amount.min'      => 'Minimal menabung Rp1.000.',
+    'amount.max'      => 'Maksimal sekali menabung Rp10.000.000.',
+]);
 
-        $amount = (int) $request->input('amount', 10000);
+        $amount = (int) $request->input('amount');
         $userId = Auth::id();
 
         try {

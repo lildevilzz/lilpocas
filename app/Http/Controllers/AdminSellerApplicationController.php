@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\DB;
 
 class AdminSellerApplicationController extends Controller
 {
-    // GET /api/admin/seller-applications?status=pending
     public function index(Request $request)
     {
         $status = $request->query('status');
@@ -81,7 +80,7 @@ class AdminSellerApplicationController extends Controller
         });
     }
 
-    // POST /api/admin/seller-applications/{id}/reject
+
     public function reject(Request $request, $id)
     {
         $data = $request->validate([
@@ -98,7 +97,7 @@ class AdminSellerApplicationController extends Controller
             ], 404);
         }
 
-        // Update bersyarat: hanya jika masih pending (aman dari klik ganda)
+      
         $changed = DB::table('seller_applications')
             ->where('application_id', $id)
             ->where('status', 'pending')

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 
 class SellerApplicationController extends Controller
 {
-    // GET /api/seller-application : status pengajuan terakhir milik buyer yang login
+   
     public function mine(Request $request)
     {
         $userId = $request->user()->user_id;
@@ -23,7 +23,7 @@ class SellerApplicationController extends Controller
         ]);
     }
 
-    // POST /api/seller-application : buyer mengajukan jadi seller
+  
     public function store(Request $request)
     {
         $user = $request->user();

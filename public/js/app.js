@@ -297,7 +297,7 @@ V.qris=function(){
  if(pay.status==="paid"){
   body='<div style="text-align:center;padding:20px"><div class="verbadge">LUNAS</div><div style="font-size:22px;font-weight:800;margin-top:12px">'+rp(needPay)+'</div><div style="height:14px"></div><button type="button" class="btn" data-go="locker">Lihat gudang kamu</button></div>';
  }else if(pay.status==="verifying"){
-  body='<div style="text-align:center;padding:20px"><div class="verbadge">MENUNGGU VERIFIKASI ADMIN</div><div style="font-size:22px;font-weight:800;margin-top:12px">'+rp(needPay)+'</div><div class="ss" style="margin-top:6px">Bukti pembayaran sudah kami terima.</div><div style="height:14px"></div><button type="button" class="btn ghost sm" data-go="browse">Kembali ke katalog</button></div>';
+  body='<div style="text-align:center;padding:20px"><div class="verbadge">MENUNGGU VERIFIKASI ADMIN</div><div style="font-size:22px;font-weight:800;margin-top:12px">'+rp(needPay)+'</div><div class="ss" style="margin-top:6px">Bukti pembayaran sudah kami terima. Admin akan mengonfirmasi maksimal 1×24 jam.</div><div style="height:14px"></div><button type="button" class="btn ghost sm" data-go="browse">Kembali ke katalog</button></div>';
  }else{
   body='<div class="qr">kode QRIS</div><div style="font-size:22px;font-weight:800;margin-top:15px">'+rp(needPay)+'</div><div class="ss">Berlaku 2 jam</div><div style="height:14px"></div>'+
   '<label class="drop" id="drop"><input type="file" id="proofFile" accept="image/png,image/jpeg,image/webp">'+
@@ -305,7 +305,7 @@ V.qris=function(){
   '<div id="dropT1" style="font-size:13px;font-weight:700">Upload bukti pembayaran</div>'+
   '<div id="dropT2" style="font-size:11.5px;color:var(--ink2);margin-top:2px">JPG, PNG, atau WebP · maksimal 2MB</div></label>'+
   '<div style="height:14px"></div><button type="button" class="btn full" id="paidbtn">Kirim Bukti Pembayaran</button>'+
-  '<p class="fine" style="margin:12px 0 0">Status setelah ini: <b>menunggu verifikasi Admin</b>.</p>';
+  '<p class="fine" style="margin:12px 0 0">Status setelah ini: <b>menunggu verifikasi Admin (maks. 1×24 jam)</b>.</p>';
  }
  var listHtml=picked.map(function(c){var p=CARDS.find(function(x){return x.id===c.pid});if(!p)return "";return '<div class="kv"><span>'+p.m+" · "+p.era+(c.qty>1?" ×"+c.qty:"")+'</span><b>'+rp(p.price*c.qty)+"</b></div>"}).join("");
  return '<button type="button" class="back" data-go="cart" aria-label="Kembali">'+I.backIco+"</button><div class=\"pagehead\"><h1>Bayar</h1><span class=\"c\">Order #PC-"+ORDER+"</span></div>"+
@@ -745,6 +745,35 @@ function loadFreebies(){
   if(cur==="freebies")render(false);
  }).catch(function(){RW=[];toast("Gagal terhubung ke server");if(cur==="freebies")render(false)});
 }
+var SAVE_MIN=1000,SAVE_MAX=10000000;
+function openSaveSheet(id){
+ var c=CARDS.find(function(x){return x.id===id});if(!c)return;
+ var saved=wish.get(id)||0,left=Math.max(0,c.price-saved);
+ if(left<=0){toast("Tabungan untuk kartu ini sudah cukup");return}
+ var chips=[10000,25000,50000,100000].filter(function(n){return n<left}).map(function(n){
+  return '<button type="button" class="btn ghost sm" data-savechip="'+n+'">+'+rp(n)+'</button>'}).join("");
+ chips+='<button type="button" class="btn ghost sm" data-savechip="'+left+'">Lunasi sisa '+rp(left)+'</button>';
+ openSheet(
+  '<div style="font-weight:800;font-size:19px;margin-bottom:4px">Tabung untuk '+escHtml(c.m)+'</div>'+
+  '<div class="ss" style="margin-bottom:12px">Terkumpul '+rp(saved)+' dari '+rp(c.price)+'. Sisa '+rp(left)+'. Isi nominal sesuai kemampuanmu.</div>'+
+  '<div class="field"><label class="l">Nominal tabungan (Rp)</label><input class="f" id="svAmt" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="mis. 15000"><div class="ss" id="svHint" style="margin-top:4px">Minimal '+rp(SAVE_MIN)+'</div></div>'+
+  '<div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px">'+chips+'</div>'+
+  '<button type="button" class="btn full" data-dosave="'+id+'">Simpan tabungan</button>'+
+  '<div style="height:8px"></div>'+
+  '<button type="button" class="btn ghost full" data-sheet-close>Batal</button>');
+ setTimeout(function(){var i=$("svAmt");if(i)i.focus()},60);
+}
+function doSave(id){
+ var c=CARDS.find(function(x){return x.id===id});if(!c)return;
+ var i=$("svAmt"),n=parseInt(String(i?i.value:"").replace(/\D/g,""),10);
+ if(!n||n<SAVE_MIN){toast("Minimal menabung "+rp(SAVE_MIN));return}
+ if(n>SAVE_MAX){toast("Maksimal sekali menabung "+rp(SAVE_MAX));return}
+ loadUserData(); /* baca ulang dari storage, siapa tahu tab lain sudah mengubah saldo */
+ var cur0=wish.get(id)||0,next=Math.min(c.price,cur0+n),added=next-cur0;
+ if(added<=0){closeSheet();toast("Tabungan sudah cukup");render(false);return}
+ wish.set(id,next);saveUserData();closeSheet();
+ toast("Tabungan +"+rp(added)+(next>=c.price?" · sudah cukup, siap di-cart":""));render(false);
+}
 function openRedeemSheet(id){
  var r=(RW||[]).filter(function(x){return x.id===id})[0];
  if(!r)return;
@@ -1032,10 +1061,13 @@ document.addEventListener("click",function(e){
  if(fp){var v3=fp.getAttribute("data-fp");F.p=(F.p===v3)?"":v3;render();return}
  if(t.closest("[data-sheet-close]")){closeSheet();return}
  if(t.id==="sheet"){closeSheet();return}
- var sv=t.closest("[data-save]");
+var sv=t.closest("[data-save]");
  if(sv){var arr=Array.from(wish.entries()),idx=+sv.getAttribute("data-save");
-  if(arr[idx]){var wid=arr[idx][0],wc=CARDS.find(function(x){return x.id===wid});
-   wish.set(wid,Math.min(wc.price,(arr[idx][1]||0)+10000));saveUserData();toast("Tabungan +10rb");render(false)}return}
+  if(arr[idx]){openSaveSheet(arr[idx][0])}return}
+ var svc=t.closest("[data-savechip]");
+ if(svc){var si=$("svAmt");if(si){si.value=svc.getAttribute("data-savechip");si.dispatchEvent(new Event("input",{bubbles:true}))}return}
+ var dsv=t.closest("[data-dosave]");
+ if(dsv){doSave(+dsv.getAttribute("data-dosave"));return} 
  var rd2=t.closest("[data-redeem]");if(rd2){openRedeemSheet(+rd2.getAttribute("data-redeem"));return}var rd=t.closest("[data-redeem]");
  if(rd){var r=REWARDS.find(function(x){return x.id===+rd.getAttribute("data-redeem")});
   if(r){if(pts()<r.cost){toast("Poin belum cukup")}else if(r.stock<1){toast("Stok habis")}else{
@@ -1084,6 +1116,10 @@ document.addEventListener("change",function(e){
 });
 
 document.addEventListener("input",function(e){
+ if(e.target.id==="svAmt"){
+  var d=e.target.value.replace(/\D/g,"");if(d!==e.target.value)e.target.value=d;
+  var h=$("svHint");if(h)h.textContent=d?("= "+rp(parseInt(d,10))):("Minimal "+rp(SAVE_MIN));
+  return}
  if(e.target.id!=="catalogSearch")return;
  var input=e.target,start=input.selectionStart,end=input.selectionEnd;
  SEARCH_TERM=input.value;

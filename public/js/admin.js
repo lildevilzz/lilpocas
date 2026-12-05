@@ -152,9 +152,15 @@ V.dash=function(){
  '<div class="rowbtns" style="margin-top:22px"><button type="button" class="btn ghost sm" data-refresh>Muat ulang data</button><button type="button" class="btn ghost sm" data-logout>Keluar admin</button></div>';
 };
 
+function slaChip(p){
+ var m=Number(p.minutes_left);
+ if(m<0){return '<span class="chip" style="background:#fde2e2;color:#b42318">Lewat batas '+Math.ceil(-m/60)+' jam</span>'}
+ return '<span class="chip">Sisa '+Math.floor(m/60)+' j '+(m%60)+' m</span>';
+}
+
 V.trx=function(){
  var rows=PAY.map(function(p){
-  return '<div class="srow" data-ord="'+p.payment_id+'" style="cursor:pointer"><div class="ith" style="overflow:hidden;padding:0">'+payImg(p)+'</div><div class="grow"><div class="mname">Order #'+p.order_id+' · @'+esc(p.username)+'</div><div class="ss">'+payItems(p)+'</div><div class="mono" style="margin-top:3px">'+fWhen(p.order_created_at)+' · '+esc(p.method)+'</div>'+
+  return '<div class="srow" data-ord="'+p.payment_id+'" style="cursor:pointer"><div class="ith" style="overflow:hidden;padding:0">'+payImg(p)+'</div><div class="grow"><div class="mname">Order #'+p.order_id+' · @'+esc(p.username)+'</div><div class="ss">'+payItems(p)+'</div><div class="mono" style="margin-top:3px">Dikirim '+fWhen(p.submitted_at)+' · '+esc(p.method)+'</div><div style="margin-top:6px">'+slaChip(p)+'</div>'+
   '<div class="rowbtns" style="margin-top:9px"><button type="button" class="btn sm" data-vfy="'+p.payment_id+'">Verifikasi</button><button type="button" class="btn ghost sm" data-rjt="'+p.payment_id+'">Tolak</button></div></div>'+
   '<div class="rcol"><div class="price">'+rp(p.amount)+'</div><span class="chip pink">Menunggu verifikasi</span></div></div>';
  }).join("")||'<div class="panel"><div class="empty">Tidak ada bukti bayar yang menunggu verifikasi.</div></div>';
@@ -330,41 +336,17 @@ function csvOf(rows){
  return [h.map(q).join(",")].concat(rows.map(function(r){return h.map(function(k){return q(r[k])}).join(",")})).join("\r\n");
 }
 function downloadSum(){
- if(!SUM||SUM.err){toast("Ringkasan belum dimuat");return}
- var r=perRange(),t=SUM.totals||{};
- var S='border:1px solid #999;padding:4px 8px;';
- var HD=S+'background:#e8508a;color:#fff;font-weight:bold;';
- var cell=function(v,st){return '<td style="'+st+'">'+esc(String(v==null?"":v))+'</td>'};
- var row=function(a,st){return '<tr>'+a.map(function(v){return cell(v,st)}).join("")+'</tr>'};
- var sec=function(n){return '<tr><td colspan="3" style="font-weight:bold;font-size:14pt;padding-top:14px">'+esc(n)+'</td></tr>'};
- var H='<html><head><meta charset="utf-8"></head><body><table><col style="width:260px"><col style="width:130px"><col style="width:150px">';
- H+='<tr><td colspan="3" style="font-weight:bold;font-size:16pt">Laporan Penjualan Lil Pocas</td></tr>';
- H+='<tr><td colspan="3">Periode: '+esc(r.fs)+' s/d '+esc(r.ts)+'</td></tr>';
- H+=sec("Ringkasan");
- H+=row(["Omzet (lunas)",rpn(t.omzet),""],S)+row(["Order lunas",t.order,""],S)+row(["Kartu terjual",t.kartu,""],S)+row(["Laba admin",rpn(t.laba),""],S);
- H+=sec("Omzet per hari")+row(["Tanggal","Order","Omzet"],HD);
- (SUM.daily||[]).forEach(function(d){H+=row([String(d.tanggal).slice(0,10),d.jumlah_order,rpn(d.omzet)],S)});
- H+=sec("Produk terlaris")+row(["Produk","Kartu","Total"],HD);
- (SUM.top||[]).forEach(function(p){H+=row([p.product_name,p.qty,rpn(p.total)],S)});
- H+=sec("Status pembayaran")+row(["Status","Jumlah order",""],HD);
- (SUM.status||[]).forEach(function(s){H+=row([STL[s.status]||s.status,s.jumlah,""],S)});
- H+=sec("Settlement konsinyasi")+row(["Seller","Toko","Produk","Settlement"],HD);
- ((REP&&REP.settlement)||[]).forEach(function(s){H+=row(["@"+s.username,s.shop_name||"-",s.product_name,rpn(s.settlement)],S)});
- H+='</table></body></html>';
- var b=new Blob(["\ufeff"+H],{type:"application/vnd.ms-excel;charset=utf-8"});
- var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="laporan-penjualan-"+r.fs+"_"+r.ts+".xls";
- document.body.appendChild(a);a.click();document.body.removeChild(a);
- setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
-  
+ var r=perRange();
+ fetch("/api/admin/reports/sales-pdf?from="+r.fs+"&to="+r.ts,{headers:{"Accept":"application/json"}})
+ .then(function(res){if(!res.ok)throw new Error("x");return res.blob()})
+ .then(function(b){
+  var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="laporan-penjualan-"+r.fs+"_"+r.ts+".pdf";
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
+ }).catch(function(){toast("Gagal mengunduh laporan")});
 }
 function downloadCsv(key){
- if(key==="sum"){downloadSum();return}
- var rows=REP&&REP[key];
- if(!rows||!rows.length){toast("Belum ada data untuk diunduh");return}
- var b=new Blob(["\ufeff"+csvOf(rows)],{type:"text/csv;charset=utf-8"});
- var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="laporan-"+key+".csv";
- document.body.appendChild(a);a.click();document.body.removeChild(a);
- setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
+ downloadSum();
 }
 function bars(items){return "";
  if(!items.length)return "";
@@ -418,7 +400,7 @@ function dayChart(r,daily){
 }
 var STL={paid:"Lunas",verifying:"Menunggu verifikasi",rejected:"Ditolak",pending:"Belum bayar"};
 function sumHtml(){
- var sg='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px"><div style="flex:1;min-width:240px">'+seg("per",[["7","7 hari"],["30","30 hari"],["m","Bulan ini"]]).replace('margin-bottom:14px','margin-bottom:0')+'</div><button type="button" class="btn ghost sm" data-csv="sum">Unduh Excel</button></div>';
+ var sg='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px"><div style="flex:1;min-width:240px">'+seg("per",[["7","7 hari"],["30","30 hari"],["m","Bulan ini"]]).replace('margin-bottom:14px','margin-bottom:0')+'</div><button type="button" class="btn ghost sm" data-csv="sum">Unduh PDF</button></div>';
  if(!SUM)return sg+'<div class="panel"><div class="empty">Memuat ringkasan...</div></div>';
  if(SUM.err)return sg+'<div class="panel"><div class="empty">Ringkasan gagal dimuat.</div></div>';
  var r=perRange(),t=SUM.totals||{},omz=Number(t.omzet||0),ord=Number(t.order||0),kartu=Number(t.kartu||0),laba=Number(t.laba||0);
@@ -448,6 +430,7 @@ function openPay(id){
  var proof=p.proof_url?'<img src="'+esc(p.proof_url)+'" alt="Bukti bayar" style="width:100%;max-height:340px;object-fit:contain;border-radius:12px;background:var(--bg2);margin-bottom:12px">':'<div class="ss" style="margin-bottom:12px">Belum ada gambar bukti.</div>';
  openSheet('<div style="font-weight:800;font-size:19px;margin-bottom:6px">Order #'+p.order_id+'</div>'+
   '<div class="kv"><span>Buyer</span><b>@'+esc(p.username)+'</b></div><div class="kv"><span>Metode</span><b>'+esc(p.method)+'</b></div><div class="kv"><span>Waktu order</span><b>'+fWhen(p.order_created_at)+'</b></div>'+
+  '<div class="kv"><span>Bukti dikirim</span><b>'+fWhen(p.submitted_at)+'</b></div><div class="kv"><span>Batas konfirmasi</span><b>'+fWhen(p.deadline_at)+'</b></div><div style="margin:6px 0">'+slaChip(p)+'</div>'+
   '<div class="panel" style="box-shadow:none;background:var(--bg2);padding:4px 14px;margin:10px 0 12px">'+items+'<div class="kv total"><span>Total</span><span>'+rp(p.amount)+'</span></div></div>'+
   proof+
   '<button type="button" class="btn full" data-vfy="'+p.payment_id+'" style="margin-bottom:8px">Verifikasi: tandai lunas</button>'+

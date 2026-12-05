@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class AdminPaymentController extends Controller
 {
+    private const VERIFY_HOURS = 24;
+
     public function index()
     {
         $payments = DB::table('payments as p')
@@ -16,7 +19,8 @@ class AdminPaymentController extends Controller
             ->orderBy('p.payment_id')
             ->get([
                 'p.payment_id', 'p.order_id', 'p.amount', 'p.method',
-                'p.status', 'p.proof_url', 'o.created_at as order_created_at',
+                'p.status', 'p.proof_url', 'p.updated_at',
+                'o.created_at as order_created_at',
                 'u.username', 'u.full_name',
             ]);
 
@@ -32,12 +36,23 @@ class AdminPaymentController extends Controller
         $data = $payments->map(function ($p) use ($items) {
             $p->proof_url = $p->proof_url ? '/storage/' . $p->proof_url : null;
             $p->items = $items->get($p->order_id, collect())->values();
+
+            // Hitung batas 1x24 jam sejak bukti terakhir dikirim
+            $tz        = config('app.timezone');
+            $submitted = Carbon::parse($p->updated_at ?: $p->order_created_at)->setTimezone($tz);
+            $deadline  = $submitted->copy()->addHours(self::VERIFY_HOURS);
+
+            $p->submitted_at = $submitted->format('Y-m-d H:i:s');
+            $p->deadline_at  = $deadline->format('Y-m-d H:i:s');
+            $p->minutes_left = (int) now()->diffInMinutes($deadline, false); // negatif = lewat batas
+            $p->is_overdue   = $p->minutes_left < 0;
+
             return $p;
         });
 
         return response()->json([
             'status' => 'success',
-            'data'   => $data->values(),
+            'data'   => $data->sortBy('minutes_left')->values(),
         ]);
     }
 
@@ -83,9 +98,7 @@ class AdminPaymentController extends Controller
                         ->where('product_id', $ci->product_id)
                         ->value('stock');
 
-                    // BARU: status konsinyasi TIDAK diubah di sini. Trigger database
-                    // sudah memindahkannya ke awaiting_ship. Selanjutnya: seller kirim
-                    // ke gudang, gudang cek, admin konfirmasi (prosedur baru).
+                    
                     if ($stock === 0) {
                         DB::table('products')
                             ->where('product_id', $ci->product_id)

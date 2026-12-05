@@ -310,7 +310,7 @@ function card(it){
   extra="laku "+it.soldAt+" · cair "+it.settledAt+" via transfer";
  }
 if(["pending","approved"].indexOf(it.status)>=0)btns+= '<button type="button" class="btn ghost sm" data-edit="'+it.id+'">Edit</button>';
- if(it.status==="pending"||it.status==="rejected")btns+='<button type="button" class="btn ghost sm" data-del="'+it.id+'">Hapus</button>';
+if(it.status==="pending"||it.status==="rejected"||it.status==="approved"||it.status==="listed")btns+='<button type="button" class="btn ghost sm" data-del="'+it.id+'">Hapus</button>';
  var amt=(it.status==="sold"||it.status==="settled")?'<div class="amt">+'+rp(it.price)+'</div>':"";
  return '<div class="srow"><div class="ith" style="overflow:hidden;padding:0">'+(it.img?'<a href="/storage/'+encodeURI(it.img)+'" target="_blank" rel="noopener"><img src="/storage/'+encodeURI(it.img)+'" alt="foto" style="width:100%;height:100%;object-fit:cover;display:block"></a>':'foto')+'</div><div class="grow">'+
   '<div class="gname">'+esc(it.member)+" · "+esc(it.era)+'</div>'+

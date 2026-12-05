@@ -21,7 +21,7 @@ class SellerShipConsignmentController extends Controller
             ], 404);
         }
 
-        // BARU: seller baru boleh kirim setelah ada pembeli yang sudah di-ACC admin
+    
         if ($row->status !== 'awaiting_ship') {
             return response()->json([
                 'status'  => 'error',
@@ -29,7 +29,7 @@ class SellerShipConsignmentController extends Controller
             ], 422);
         }
 
-        // BARU: perubahan status lewat prosedur database yang sudah teruji
+      
         try {
             DB::statement('call public.sp_seller_ship_consignment(?, ?)', [(int) $id, (int) Auth::id()]);
         } catch (\Throwable $e) {

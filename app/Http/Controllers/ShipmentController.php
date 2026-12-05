@@ -61,7 +61,7 @@ class ShipmentController extends Controller
                 ->where('o.status', 'paid')
                 ->whereNull('si.shipment_item_id')
                 ->where(function ($q) {
-                    // Barang biasa (bukan titipan): tanpa hold atau hold masih held
+                    
                     $q->where(function ($n) {
                         $n->whereNull('oi.consignment_id')
                           ->where(function ($h) {

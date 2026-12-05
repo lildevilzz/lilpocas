@@ -11,6 +11,8 @@ use Illuminate\Support\Str;
 class SellerConsignmentController extends Controller
 {
     private const FEE = 5000;
+    private const DELETABLE = ['pending', 'rejected', 'approved', 'listed'];
+
     public function index()
     {
         $rows = DB::table('consignments as c')
@@ -57,61 +59,96 @@ class SellerConsignmentController extends Controller
         return response()->json(['status' => 'success', 'data' => $rows, 'bank' => $bank]);
     }
 
-    public function store(Request $request)
-    {
-        $v = $request->validate([
-            'product_name'    => 'required|string|max:150',
-            'member_id'       => 'required|integer|exists:members,member_id',
-            'era_id'          => 'required|integer|exists:eras,era_id',
-            'category_id'     => 'required|integer|exists:categories,category_id',
-            'type'            => 'required|in:official,unofficial',
-            'origin_country'  => 'required|in:KR,JP,CN,WEST,ID',
-            'condition_grade' => 'required|in:sealed,mint,near_mint,very_good,good',
-            'agreed_price'    => 'required|integer|min:1000|max:100000000',
-            'description'     => 'nullable|string|max:500',
-            'photo'           => 'nullable|file|mimes:jpg,jpeg,png,webp|max:5120',
-        ]);
+   
+public function store(Request $request)
+{
+    $v = $request->validate([
+        'product_name'    => 'required|string|max:150',
+        'member_id'       => 'required|integer|exists:members,member_id',
+        'era_id'          => 'required|integer|exists:eras,era_id',
+        'category_id'     => 'required|integer|exists:categories,category_id',
+        'type'            => 'required|in:official,unofficial',
+        'origin_country'  => 'required|in:KR,JP,CN,WEST,ID',
+        'condition_grade' => 'required|in:sealed,mint,near_mint,very_good,good',
+        'agreed_price'    => 'required|integer|min:1000|max:100000000',
+        'description'     => 'nullable|string|max:500',
+        'photo'           => 'nullable|file|mimes:jpg,jpeg,png,webp|max:5120',
+    ]);
 
-        $agreed = (int) $v['agreed_price'];
-        $price  = $agreed + self::FEE;
+    $agreed = (int) $v['agreed_price'];
+    $price  = $agreed + self::FEE;
 
-        // Simpan foto (kalau ada) ke storage/app/public/uploads/consignments
-        $imagePath = null;
-        if ($request->hasFile('photo')) {
-            $imagePath = $request->file('photo')->store('uploads/consignments', 'public');
+    $imagePath = null;
+
+    if ($request->hasFile('photo')) {
+        $imagePath = $request->file('photo')
+            ->store('uploads/consignments', 'public');
+    }
+
+    DB::beginTransaction();
+
+    try {
+        do {
+            $code = 'CS-' . strtoupper(Str::random(8));
+        } while (
+            DB::table('products')
+                ->where('product_code', $code)
+                ->exists()
+        );
+
+        // Insert produk
+        $productId = DB::table('products')->insertGetId([
+            'product_code'    => $code,
+            'product_name'    => $v['product_name'],
+            'member_id'       => $v['member_id'],
+            'era_id'          => $v['era_id'],
+            'category_id'     => $v['category_id'],
+            'supplier_id'     => null,
+            'type'            => $v['type'],
+            'origin_country'  => $v['origin_country'],
+            'condition_grade' => $v['condition_grade'],
+            'price'           => $price,
+            'stock'           => 1,
+            'description'     => $v['description'] ?? null,
+            'image_url'       => $imagePath,
+            'is_active'       => false,
+        ], 'product_id');
+
+        // SAVEPOINT: titik penyimpanan sementara
+        DB::statement('SAVEPOINT sp_insert_consignment');
+
+        try {
+            // Insert pengajuan titipan
+            $consignmentId = DB::table('consignments')
+                ->insertGetId([
+                    'seller_id'    => Auth::id(),
+                    'product_id'   => $productId,
+                    'status'       => 'pending',
+                    'fee_amount'   => self::FEE,
+                    'agreed_price' => $agreed,
+                ], 'consignment_id');
+
+            // Savepoint tidak diperlukan lagi
+            DB::statement(
+                'RELEASE SAVEPOINT sp_insert_consignment'
+            );
+
+        } catch (\Throwable $e) {
+            // Kembali ke savepoint
+            DB::statement(
+                'ROLLBACK TO SAVEPOINT sp_insert_consignment'
+            );
+
+            throw $e;
         }
 
-        $result = DB::transaction(function () use ($v, $agreed, $price, $imagePath) {
-            do {
-                $code = 'CS-' . strtoupper(Str::random(8));
-            } while (DB::table('products')->where('product_code', $code)->exists());
+        // COMMIT: simpan seluruh perubahan
+        DB::commit();
 
-            $productId = DB::table('products')->insertGetId([
-                'product_code'    => $code,
-                'product_name'    => $v['product_name'],
-                'member_id'       => $v['member_id'],
-                'era_id'          => $v['era_id'],
-                'category_id'     => $v['category_id'],
-                'supplier_id'     => null,
-                'type'            => $v['type'],
-                'origin_country'  => $v['origin_country'],
-                'condition_grade' => $v['condition_grade'],
-                'price'           => $price,
-                'stock'           => 1, 
-                'description'     => $v['description'] ?? null,
-                'image_url'       => $imagePath,
-                'is_active'       => false, 
-            ], 'product_id');
-
-            $consignmentId = DB::table('consignments')->insertGetId([
-                'seller_id'    => Auth::id(),
-                'product_id'   => $productId,
-                'status'       => 'pending',
-                'fee_amount'   => self::FEE,
-                'agreed_price' => $agreed,
-            ], 'consignment_id');
-
-            return [
+        return response()->json([
+            'status'  => 'success',
+            'message' => 'Pengajuan titipan terkirim, menunggu persetujuan admin.',
+            'data'    => [
                 'consignment_id' => $consignmentId,
                 'product_id'     => $productId,
                 'product_code'   => $code,
@@ -120,94 +157,21 @@ class SellerConsignmentController extends Controller
                 'price'          => $price,
                 'image_url'      => $imagePath,
                 'status'         => 'pending',
-            ];
-        });
-
-        return response()->json([
-            'status'  => 'success',
-            'message' => 'Pengajuan titipan terkirim, menunggu persetujuan admin.',
-            'data'    => $result
+            ],
         ], 201);
+
+    } catch (\Throwable $e) {
+        // ROLLBACK: batalkan seluruh transaksi
+        DB::rollBack();
+
+        if ($imagePath) {
+            Storage::disk('public')->delete($imagePath);
+        }
+
+        throw $e;
     }
-    private const EDITABLE  = ['pending', 'approved'];
-    private const DELETABLE = ['pending', 'rejected'];
+}
 
-    public function update(Request $request, $id)
-    {
-        $v = $request->validate([
-            'product_name'    => 'required|string|max:150',
-            'member_id'       => 'required|integer|exists:members,member_id',
-            'era_id'          => 'required|integer|exists:eras,era_id',
-            'category_id'     => 'required|integer|exists:categories,category_id',
-            'type'            => 'required|in:official,unofficial',
-            'origin_country'  => 'required|in:KR,JP,CN,WEST,ID',
-            'condition_grade' => 'required|in:sealed,mint,near_mint,very_good,good',
-            'agreed_price'    => 'required|integer|min:1000|max:99990000',
-            'description'     => 'nullable|string|max:500',
-            'photo'           => 'nullable|file|mimes:jpg,jpeg,png,webp|max:5120',
-        ]);
-
-        $newPath = null;
-        if ($request->hasFile('photo')) {
-            $newPath = $request->file('photo')->store('uploads/consignments', 'public');
-        }
-
-        $oldPath = null;
-        try {
-            $err = DB::transaction(function () use ($id, $v, $newPath, &$oldPath) {
-                $c = DB::table('consignments')
-                    ->where('consignment_id', $id)
-                    ->where('seller_id', Auth::id())
-                    ->lockForUpdate()->first();
-                if (!$c) {
-                    return [404, 'Titipan tidak ditemukan.'];
-                }
-                if (!in_array($c->status, self::EDITABLE, true)) {
-                    return [422, 'Titipan dengan status ini tidak bisa diedit.'];
-                }
-                $p = DB::table('products')->where('product_id', $c->product_id)->lockForUpdate()->first();
-                if ($c->status === 'listed' && (int) $p->stock < 1) {
-                    return [422, 'Barang sudah habis terjual, tidak bisa diedit.'];
-                }
-                $oldPath = $p->image_url;
-                $agreed  = (int) $v['agreed_price'];
-
-                $set = [
-                    'product_name'    => $v['product_name'],
-                    'member_id'       => $v['member_id'],
-                    'era_id'          => $v['era_id'],
-                    'category_id'     => $v['category_id'],
-                    'type'            => $v['type'],
-                    'origin_country'  => $v['origin_country'],
-                    'condition_grade' => $v['condition_grade'],
-                    'price'           => $agreed + self::FEE,
-                    'description'     => $v['description'] ?? null,
-                ];
-                if ($newPath) {
-                    $set['image_url'] = $newPath;
-                }
-                DB::table('products')->where('product_id', $c->product_id)->update($set);
-                DB::table('consignments')->where('consignment_id', $id)->update(['agreed_price' => $agreed]);
-                return null;
-            });
-        } catch (\Throwable $e) {
-            if ($newPath) {
-                Storage::disk('public')->delete($newPath);
-            }
-            throw $e;
-        }
-
-        if ($err) {
-            if ($newPath) {
-                Storage::disk('public')->delete($newPath);
-            }
-            return response()->json(['status' => 'error', 'message' => $err[1]], $err[0]);
-        }
-        if ($newPath && $oldPath) {
-            Storage::disk('public')->delete($oldPath);
-        }
-        return response()->json(['status' => 'success', 'message' => 'Titipan diperbarui.']);
-    }
 
     public function destroy($id)
     {
@@ -224,6 +188,16 @@ class SellerConsignmentController extends Controller
                 if (!in_array($c->status, self::DELETABLE, true)) {
                     return [422, 'Titipan dengan status ini tidak bisa dihapus.'];
                 }
+
+                $onHold = DB::table('order_items as oi')
+                    ->join('orders as o', 'o.order_id', '=', 'oi.order_id')
+                    ->where('oi.consignment_id', $c->consignment_id)
+                    ->where('o.status', 'pending')
+                    ->exists();
+                if ($onHold) {
+                    return [422, 'Titipan ini sedang ditahan (hold payment) karena ada pembayaran yang belum dikonfirmasi admin, jadi belum bisa dihapus.'];
+                }
+
                 $p = DB::table('products')->where('product_id', $c->product_id)->first();
                 $oldPath = $p ? $p->image_url : null;
                 DB::table('consignments')->where('consignment_id', $id)->delete();

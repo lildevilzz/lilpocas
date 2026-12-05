@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\Storage;
 
 class CheckoutController extends Controller
 {
-
     public function store(Request $request)
     {
         $request->validate([
@@ -23,11 +22,13 @@ class CheckoutController extends Controller
         if (!is_array($items) || count($items) === 0) {
             return response()->json([
                 'status'  => 'error',
-                'message' => 'Item checkout kosong.'
+                'message' => 'Item checkout kosong.',
             ], 422);
         }
 
+        // Validasi item checkout
         $wanted = [];
+
         foreach ($items as $it) {
             $pid = (int) ($it['product_id'] ?? 0);
             $qty = (int) ($it['qty'] ?? 0);
@@ -35,7 +36,7 @@ class CheckoutController extends Controller
             if ($pid <= 0 || $qty < 1 || $qty > 100) {
                 return response()->json([
                     'status'  => 'error',
-                    'message' => 'Data item tidak valid.'
+                    'message' => 'Data item tidak valid.',
                 ], 422);
             }
 
@@ -44,103 +45,166 @@ class CheckoutController extends Controller
 
         $userId = Auth::id();
         $user   = Auth::user();
+
         $method = $request->input('payment_method', 'qris_mock');
 
-        $proofPath = $request->file('proof')->store('uploads/payments', 'public');
-        $proofUrl  = $proofPath;
+        // Upload bukti pembayaran
+        $proofPath = $request->file('proof')
+            ->store('uploads/payments', 'public');
+
+        $proofUrl = $proofPath;
+
+        // BEGIN TRANSACTION
+        DB::beginTransaction();
 
         try {
-            $result = DB::transaction(function () use ($wanted, $userId, $user, $method, $proofUrl) {
+            /*
+             * Ambil produk dan kunci barisnya.
+             * Produk dikunci berdasarkan product_id agar
+             * checkout bersamaan tidak mengambil stok yang sama.
+             */
+            $products = DB::table('products')
+                ->whereIn('product_id', array_keys($wanted))
+                ->where('is_active', true)
+                ->orderBy('product_id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('product_id');
 
-                $products = DB::table('products')
-                    ->whereIn('product_id', array_keys($wanted))
-                    ->where('is_active', true)
-                    ->get()
-                    ->keyBy('product_id');
+            $consignments = DB::table('consignments')
+                ->whereIn('product_id', array_keys($wanted))
+                ->get()
+                ->keyBy('product_id');
 
-                $consignments = DB::table('consignments')
-                    ->whereIn('product_id', array_keys($wanted))
-                    ->get()
-                    ->keyBy('product_id');
+            $subtotal = 0;
 
-                $subtotal = 0;
+            // Validasi produk dan stok
+            foreach ($wanted as $pid => $qty) {
+                $p = $products->get($pid);
 
-                foreach ($wanted as $pid => $qty) {
-                    $p = $products->get($pid);
-
-                    if (!$p) {
-                        throw new \DomainException("Produk #{$pid} tidak tersedia.");
-                    }
-
-                    if ($p->stock < $qty) {
-                        throw new \DomainException(
-                            "Stok \"{$p->product_name}\" tidak cukup (sisa {$p->stock})."
-                        );
-                    }
-                    $subtotal += $p->price * $qty;
+                if (!$p) {
+                    throw new \DomainException(
+                        "Produk #{$pid} tidak tersedia."
+                    );
                 }
 
-                $shipping = 0;
+                if ($p->stock < $qty) {
+                    throw new \DomainException(
+                        "Stok \"{$p->product_name}\" tidak cukup (sisa {$p->stock})."
+                    );
+                }
 
+                $subtotal += $p->price * $qty;
+            }
+
+            $shipping = 0;
+            $total = $subtotal + $shipping;
+
+            // SAVEPOINT sebelum membuat order
+            DB::statement('SAVEPOINT sp_checkout');
+
+            try {
+                // Insert order
                 $orderId = DB::table('orders')->insertGetId([
                     'user_id'       => $userId,
                     'status'        => 'pending',
                     'subtotal'      => $subtotal,
                     'shipping_cost' => $shipping,
-                    'total'         => $subtotal + $shipping,
+                    'total'         => $total,
                     'ship_city'     => $user->city ?: '-',
                     'ship_country'  => $user->country ?: 'ID',
                     'ship_address'  => $user->address ?: '-',
                     'created_at'    => now(),
                 ], 'order_id');
 
+                // Insert order items
                 foreach ($wanted as $pid => $qty) {
+                    $consignment = $consignments->get($pid);
+
                     DB::table('order_items')->insert([
                         'order_id'          => $orderId,
                         'product_id'        => $pid,
                         'qty'               => $qty,
                         'price_at_purchase' => $products[$pid]->price,
-                        'fee_amount'        => $consignments->get($pid)->fee_amount ?? 0,
-                        'consignment_id'    => $consignments->get($pid)->consignment_id ?? null,
-                    ]); // <- trigger trg_stock_out jalan di sini
+                        'fee_amount'        => $consignment->fee_amount ?? 0,
+                        'consignment_id'    => $consignment->consignment_id ?? null,
+                    ]);
+
+                    /*
+                     * Trigger trg_stock_out berjalan
+                     * saat insert order_items.
+                     */
                 }
 
+                // Insert payment
                 DB::table('payments')->insert([
                     'order_id'  => $orderId,
-                    'amount'    => $subtotal + $shipping,
+                    'amount'    => $total,
                     'method'    => $method,
                     'status'    => 'verifying',
                     'proof_url' => $proofUrl,
                 ]);
 
-                return [
-                    'order_id' => $orderId,
-                    'total'    => $subtotal + $shipping,
-                ];
-            });
-            
+                // RELEASE SAVEPOINT
+                DB::statement(
+                    'RELEASE SAVEPOINT sp_checkout'
+                );
+
+            } catch (\Throwable $e) {
+                // ROLLBACK TO SAVEPOINT
+                DB::statement(
+                    'ROLLBACK TO SAVEPOINT sp_checkout'
+                );
+
+                throw $e;
+            }
+
+            // COMMIT
+            DB::commit();
+
+            $result = [
+                'order_id' => $orderId,
+                'total'    => $total,
+            ];
+
         } catch (\DomainException $e) {
+            // ROLLBACK seluruh transaksi
+            if (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+
+            // Hapus file bukti jika checkout gagal
             Storage::disk('public')->delete($proofPath);
 
             return response()->json([
                 'status'  => 'error',
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], 422);
+
         } catch (\Throwable $e) {
+            // ROLLBACK seluruh transaksi
+            if (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+
+            // Hapus file bukti jika checkout gagal
             Storage::disk('public')->delete($proofPath);
+
             report($e);
 
             return response()->json([
                 'status'  => 'error',
                 'message' => 'Checkout gagal diproses.',
-                'detail'  => app()->environment('local') ? $e->getMessage() : null,
+                'detail'  => app()->environment('local')
+                    ? $e->getMessage()
+                    : null,
             ], 500);
         }
 
         return response()->json([
             'status'  => 'success',
             'message' => 'Pesanan dibuat, menunggu verifikasi admin.',
-            'data'    => $result
+            'data'    => $result,
         ], 201);
     }
 }

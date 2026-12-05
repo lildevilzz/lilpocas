@@ -168,6 +168,9 @@ Route::middleware('role:3')->prefix('admin')->group(function () {
             ],
         ]);
     });
+
+    Route::get('/reports/sales-pdf', [\App\Http\Controllers\AdminReportPdfController::class, 'sales']);
+        
     Route::get('/reports/points', function () {
         return response()->json(DB::table('v_user_points')->get());
     });
