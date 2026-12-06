@@ -9,6 +9,19 @@ use Illuminate\Support\Facades\Storage;
 
 class CheckoutController extends Controller
 {
+    private const PAY_MINUTES = 10; // batas waktu bayar (menit)
+
+    public function start()
+    {
+        $deadline = now()->addMinutes(self::PAY_MINUTES);
+        session(['qris_deadline' => $deadline->timestamp]);
+
+        return response()->json([
+            'status' => 'success',
+            'data'   => ['seconds' => self::PAY_MINUTES * 60],
+        ]);
+    }
+
     public function store(Request $request)
     {
         $request->validate([
@@ -16,6 +29,14 @@ class CheckoutController extends Controller
             'proof'          => 'required|file|mimes:jpg,jpeg,png,webp|max:2048',
             'payment_method' => 'nullable|in:mock_transfer,qris_mock,qris',
         ]);
+
+                $qrisDeadline = session('qris_deadline');
+        if (!$qrisDeadline || now()->timestamp > $qrisDeadline) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Waktu pembayaran habis. Silakan mulai pembayaran lagi.',
+            ], 422);
+        }
 
         $items = json_decode($request->input('items'), true);
 
@@ -58,11 +79,6 @@ class CheckoutController extends Controller
         DB::beginTransaction();
 
         try {
-            /*
-             * Ambil produk dan kunci barisnya.
-             * Produk dikunci berdasarkan product_id agar
-             * checkout bersamaan tidak mengambil stok yang sama.
-             */
             $products = DB::table('products')
                 ->whereIn('product_id', array_keys($wanted))
                 ->where('is_active', true)
@@ -161,6 +177,7 @@ class CheckoutController extends Controller
 
             // COMMIT
             DB::commit();
+            session()->forget('qris_deadline');
 
             $result = [
                 'order_id' => $orderId,

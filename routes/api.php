@@ -55,6 +55,7 @@ Route::middleware([
 
     // Hanya buyer (1) dan seller (2) yang boleh belanja & minta kirim
     Route::middleware('role:1,2')->group(function () {
+        Route::post('/checkout/start', [CheckoutController::class, 'start']);
         Route::post('/checkout', [CheckoutController::class, 'store']);
         Route::post('/orders/{id}/reupload', [\App\Http\Controllers\BuyerPaymentController::class, 'reupload']);
         Route::get('/shipments', [\App\Http\Controllers\ShipmentController::class, 'index']);

@@ -72,7 +72,7 @@ function loadUserData(){
 function saveUserData(){var u=session();if(!u||!u.username)return;lsSet(userKey(u),JSON.stringify({holds:holds,ships:ships,cart:cart,wish:Array.from(wish.entries()),ledger:ledger}))}
 loadUserData();
 
-var ORDER=2091,pay={status:"pending",proof:null},needPay=0;
+var ORDER=2091,pay={status:"pending",proof:null},needPay=0,payEnd=0,payTimer=null;
 
 var pts=function(){return ledger.reduce(function(a,b){return a+b.n},0)};
 var pickedCart=function(){return cart.filter(function(c){return c.picked})};
@@ -298,8 +298,10 @@ V.qris=function(){
   body='<div style="text-align:center;padding:20px"><div class="verbadge">LUNAS</div><div style="font-size:22px;font-weight:800;margin-top:12px">'+rp(needPay)+'</div><div style="height:14px"></div><button type="button" class="btn" data-go="locker">Lihat gudang kamu</button></div>';
  }else if(pay.status==="verifying"){
   body='<div style="text-align:center;padding:20px"><div class="verbadge">MENUNGGU VERIFIKASI ADMIN</div><div style="font-size:22px;font-weight:800;margin-top:12px">'+rp(needPay)+'</div><div class="ss" style="margin-top:6px">Bukti pembayaran sudah kami terima. Admin akan mengonfirmasi maksimal 1×24 jam.</div><div style="height:14px"></div><button type="button" class="btn ghost sm" data-go="browse">Kembali ke katalog</button></div>';
+  }else if(payEnd>0&&Date.now()>=payEnd){
+  body='<div style="text-align:center;padding:20px"><div class="verbadge" style="background:#fde2e2;color:#b42318">WAKTU PEMBAYARAN HABIS</div><div class="ss" style="margin-top:10px">QRIS sudah kedaluwarsa. Mulai ulang pembayaran untuk mendapat waktu baru.</div><div style="height:14px"></div><button type="button" class="btn" id="restartpay">Mulai ulang pembayaran</button></div>';
  }else{
-  body='<div class="qr">kode QRIS</div><div style="font-size:22px;font-weight:800;margin-top:15px">'+rp(needPay)+'</div><div class="ss">Berlaku 2 jam</div><div style="height:14px"></div>'+
+  body='<div class="qr">kode QRIS</div><div style="font-size:22px;font-weight:800;margin-top:15px">'+rp(needPay)+'</div><div class="ss">Sisa waktu bayar <b id="payLeft" style="font-variant-numeric:tabular-nums">--:--</b></div><div style="height:14px"></div>'+
   '<label class="drop" id="drop"><input type="file" id="proofFile" accept="image/png,image/jpeg,image/webp">'+
   '<div id="dropIc" style="font-size:22px;margin-bottom:4px">Klik / tap di sini</div>'+
   '<div id="dropT1" style="font-size:13px;font-weight:700">Upload bukti pembayaran</div>'+
@@ -630,9 +632,23 @@ function doCheckout(){
  if(!pc.length&&!ph.length&&!pg.length){toast("Pilih barang terlebih dahulu");return}
  needPay=pc.reduce(function(a,c){var p=CARDS.find(function(x){return x.id===c.pid});return a+(p?p.price*c.qty:0)},0);
  window._checkoutCtx={pc:pc,ph:ph,pg:pg};
- go("qris");
+ fetch("/api/checkout/start",{method:"POST",headers:{"Accept":"application/json"}})
+ .then(function(r){if(!r.ok)throw new Error("x");return r.json()})
+ .then(function(o){payEnd=Date.now()+o.data.seconds*1000;pay={status:"pending",proof:null};go("qris")})
+ .catch(function(){toast("Gagal memulai pembayaran, coba lagi")});
 }
 function bindQris(){
+ if(payTimer){clearInterval(payTimer);payTimer=null}
+ var left=$("payLeft");
+ if(left){
+  var tick=function(){
+   if(cur!=="qris"||!document.body.contains(left)){clearInterval(payTimer);payTimer=null;return}
+   var s=Math.max(0,Math.round((payEnd-Date.now())/1000));
+   left.textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+   if(s<=0){clearInterval(payTimer);payTimer=null;render()}
+  };
+  tick();payTimer=setInterval(tick,1000);
+ }
  var inp=$("proofFile");
  if(inp)inp.onchange=function(){
   var f=inp.files[0];if(!f)return;
@@ -646,6 +662,7 @@ function bindQris(){
  };
  var paid=$("paidbtn");
  if(paid)paid.onclick=async function(){
+  if(payEnd>0&&Date.now()>=payEnd){render();return}
   if(!pay.proof){toast("Silakan upload bukti pembayaran terlebih dahulu");return}
   if(pay.busy)return;
   var ctx=window._checkoutCtx||{pc:[],ph:[],pg:[]};
@@ -1046,6 +1063,7 @@ document.addEventListener("click",function(e){
  if(t.closest("[data-wait]")){toast("Baik, barang tetap disimpan di gudang");return}
  if(t.closest("[data-logout]")){doLogout();return}
   if(t.closest("#shipPick")){openShipSheet();return}
+   if(t.closest("#restartpay")){doCheckout();return}
  if(t.closest("#goqris")){doCheckout();return}
  var pcK=t.closest("[data-pickcart]");
  if(pcK){var ci=+pcK.getAttribute("data-pickcart");if(cart[ci]){cart[ci].picked=!cart[ci].picked;saveUserData();render(false)}return}
