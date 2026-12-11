@@ -69,7 +69,7 @@ class WtbController extends Controller
             ->join('users as u', 'u.user_id', '=', 'b.user_id')
             ->orderByDesc('b.created_at')
             ->get([
-                'b.buy_request_id', 'u.username', 'u.phone',
+                'b.buy_request_id', 'u.username', 'u.phone', 'u.email',
                 'b.item_description', 'b.budget_max', 'b.status', 'b.created_at',
             ]);
 

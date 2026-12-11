@@ -205,13 +205,22 @@ var WST={open:["Baru","pink"],fulfilled:["Terpenuhi","ok"],closed:["Ditutup",""]
 V.wtb=function(){
  var rows=WTB.map(function(w){
   var st=WST[w.status]||[w.status,""];
-  var wa=String(w.phone||"").replace(/\D/g,"");
-  if(wa.charAt(0)==="0")wa="62"+wa.slice(1);
-  return '<div class="srow"><div class="ith">WTB</div><div class="grow"><div class="mname">'+esc(w.item_description)+'</div><div class="ss">@'+esc(w.username)+' \u00b7 '+esc(w.phone||"-")+'</div><div class="mono" style="margin-top:3px">#'+w.buy_request_id+' \u00b7 '+fWhen(w.created_at)+'</div>'+
-  (wa?'<div class="rowbtns" style="margin-top:9px"><a class="btn sm" href="https://wa.me/'+wa+'" target="_blank" rel="noopener">WhatsApp</a></div>':"")+'</div>'+
+   var wa=String(w.phone||"").replace(/\D/g,"");
+   if(wa.charAt(0)==="0")wa="62"+wa.slice(1);
+   var mail="";
+   if(w.email){
+    var subj="Request WTB #"+w.buy_request_id+" - LIL POCAS";
+    var body="Halo @"+w.username+",\n\nKami dari admin LIL POCAS ingin mengabari soal request WTB kamu:\n"+w.item_description+"\n(budget maks "+rp(w.budget_max)+")\n\n";
+    mail="mailto:"+esc(w.email)+"?subject="+encodeURIComponent(subj)+"&amp;body="+encodeURIComponent(body);
+   }
+   return '<div class="srow"><div class="ith">WTB</div><div class="grow"><div class="mname">'+esc(w.item_description)+'</div><div class="ss">@'+esc(w.username)+' \u00b7 '+esc(w.phone||"-")+'</div><div class="mono" style="margin-top:3px">#'+w.buy_request_id+' \u00b7 '+fWhen(w.created_at)+'</div>'+
+   ((wa||mail)?'<div class="rowbtns" style="margin-top:9px">'+
+     (wa?'<a class="btn sm" href="https://wa.me/'+wa+'" target="_blank" rel="noopener">WhatsApp</a>':'')+
+     (mail?'<a class="btn sm" href="'+mail+'">Email</a>':'')+
+   '</div>':"")+'</div>'+
   '<div class="rcol"><div class="price">'+rp(w.budget_max)+'</div><div class="mono">budget maks</div><span class="chip '+st[1]+'">'+st[0]+'</span></div></div>';
  }).join("")||'<div class="panel"><div class="empty">Belum ada request WTB.</div></div>';
- return head("Request WTB",WTB.length+" request")+'<p class="fine" style="margin-top:0">Request dari buyer. Hubungi lewat WhatsApp.</p>'+rows;
+ return head("Request WTB",WTB.length+" request")+'<p class="fine" style="margin-top:0">Request dari buyer. Hubungi lewat WhatsApp atau email.</p>'+rows;
 };
 
 /* ===== PRODUK (CRUD stok sendiri) ===== */

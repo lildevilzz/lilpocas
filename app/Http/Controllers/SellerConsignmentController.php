@@ -12,6 +12,7 @@ class SellerConsignmentController extends Controller
 {
     private const FEE = 5000;
     private const DELETABLE = ['pending', 'rejected', 'approved', 'listed'];
+    private const EDITABLE  = ['pending', 'rejected', 'approved', 'listed'];
 
     public function index()
     {
@@ -172,6 +173,95 @@ public function store(Request $request)
     }
 }
 
+
+    public function update(Request $request, $id)
+    {
+        $v = $request->validate([
+            'product_name'    => 'required|string|max:150',
+            'member_id'       => 'required|integer|exists:members,member_id',
+            'era_id'          => 'required|integer|exists:eras,era_id',
+            'category_id'     => 'sometimes|integer|exists:categories,category_id',
+            'type'            => 'sometimes|in:official,unofficial',
+            'origin_country'  => 'required|in:KR,JP,CN,WEST,ID',
+            'condition_grade' => 'required|in:sealed,mint,near_mint,very_good,good',
+            'agreed_price'    => 'required|integer|min:1000|max:100000000',
+            'description'     => 'nullable|string|max:500',
+            'photo'           => 'nullable|file|mimes:jpg,jpeg,png,webp|max:5120',
+        ]);
+
+        $newPath = null;
+        $oldPath = null;
+
+        if ($request->hasFile('photo')) {
+            $newPath = $request->file('photo')->store('uploads/consignments', 'public');
+        }
+
+        try {
+            $err = DB::transaction(function () use ($id, $v, $newPath, &$oldPath) {
+                $c = DB::table('consignments')
+                    ->where('consignment_id', $id)
+                    ->where('seller_id', Auth::id())
+                    ->lockForUpdate()->first();
+                if (!$c) {
+                    return [404, 'Titipan tidak ditemukan.'];
+                }
+                $inOrder = DB::table('order_items as oi')
+                    ->join('orders as o', 'o.order_id', '=', 'oi.order_id')
+                    ->where('oi.consignment_id', $c->consignment_id)
+                    ->whereIn('o.status', ['pending', 'paid', 'shipped'])
+                    ->exists();
+                if ($inOrder) {
+                    return [422, 'Titipan sedang dalam pesanan, belum bisa diedit sampai transaksi selesai.'];
+                }
+
+                if (!in_array($c->status, self::EDITABLE, true)) {
+                    return [422, 'Titipan dengan status ini tidak bisa diedit.'];
+                }
+
+                $p = DB::table('products')->where('product_id', $c->product_id)->first();
+                $oldPath = $p ? $p->image_url : null;
+
+                $agreed = (int) $v['agreed_price'];
+
+                $prod = [
+                    'product_name'    => $v['product_name'],
+                    'member_id'       => $v['member_id'],
+                    'era_id'          => $v['era_id'],
+                    'origin_country'  => $v['origin_country'],
+                    'condition_grade' => $v['condition_grade'],
+                    'price'           => $agreed + self::FEE,
+                    'description'     => $v['description'] ?? null,
+                ];
+                if (isset($v['category_id'])) { $prod['category_id'] = $v['category_id']; }
+                if (isset($v['type']))        { $prod['type'] = $v['type']; }
+                if ($newPath)                 { $prod['image_url'] = $newPath; }
+
+                DB::table('products')->where('product_id', $c->product_id)->update($prod);
+                DB::table('consignments')->where('consignment_id', $id)
+                    ->update(['agreed_price' => $agreed]);
+
+                return null;
+            });
+        } catch (\Throwable $e) {
+            if ($newPath) {
+                Storage::disk('public')->delete($newPath);
+            }
+            throw $e;
+        }
+
+        if ($err) {
+            if ($newPath) {
+                Storage::disk('public')->delete($newPath);
+            }
+            return response()->json(['status' => 'error', 'message' => $err[1]], $err[0]);
+        }
+
+        if ($newPath && $oldPath) {
+            Storage::disk('public')->delete($oldPath);
+        }
+
+        return response()->json(['status' => 'success', 'message' => 'Titipan diperbarui.']);
+    }
 
     public function destroy($id)
     {

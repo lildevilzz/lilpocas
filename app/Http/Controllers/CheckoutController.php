@@ -145,13 +145,8 @@ class CheckoutController extends Controller
                         'fee_amount'        => $consignment->fee_amount ?? 0,
                         'consignment_id'    => $consignment->consignment_id ?? null,
                     ]);
-
-                    /*
-                     * Trigger trg_stock_out berjalan
-                     * saat insert order_items.
-                     */
                 }
-
+ 
                 // Insert payment
                 DB::table('payments')->insert([
                     'order_id'  => $orderId,
