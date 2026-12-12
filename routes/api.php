@@ -25,10 +25,7 @@ Route::get('/test-admin', function () {
         'status' => 'success',
         'message' => 'Anda memiliki akses sebagai admin.'
     ]);
-})->middleware([
-    \Illuminate\Session\Middleware\StartSession::class,
-    'role:3'
-]);
+})->middleware('role:3');
 
 Route::get('/products', [ProductController::class, 'index']);
 Route::get('/products/{id}', [ProductController::class, 'show']);
@@ -39,15 +36,10 @@ Route::middleware('role:3')->group(function () {
 });
 
 Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login'])
-    ->middleware(\Illuminate\Session\Middleware\StartSession::class);
-Route::post('/logout', [AuthController::class, 'logout'])
-    ->middleware(\Illuminate\Session\Middleware\StartSession::class);
+Route::post('/login', [AuthController::class, 'login']);
+Route::post('/logout', [AuthController::class, 'logout']);
 
-Route::middleware([
-    \Illuminate\Session\Middleware\StartSession::class,
-    'auth',
-])->group(function () {
+Route::middleware('auth')->group(function () {
     Route::get('/wishlist', [\App\Http\Controllers\WishlistController::class, 'index']);
     Route::post('/wishlist', [\App\Http\Controllers\WishlistController::class, 'store']);
     Route::post('/wishlist/{product_id}/save', [\App\Http\Controllers\WishlistController::class, 'save']);
@@ -104,7 +96,7 @@ Route::middleware('role:3')->prefix('admin')->group(function () {
     Route::post('/consignments/{id}/approve', [\App\Http\Controllers\AdminConsignmentController::class, 'approve']);
     Route::post('/consignments/{id}/reject', [\App\Http\Controllers\AdminConsignmentController::class, 'reject']);
     Route::post('/consignments/{id}/publish', [\App\Http\Controllers\AdminConsignmentController::class, 'publish']);
-     Route::post('/consignments/{id}/confirm', [\App\Http\Controllers\AdminConsignmentController::class, 'confirm']);
+    Route::post('/consignments/{id}/confirm', [\App\Http\Controllers\AdminConsignmentController::class, 'confirm']);
     Route::post('/consignments/{id}/settle', [\App\Http\Controllers\AdminConsignmentController::class, 'settle']);
 
     Route::get('/seller-applications', [\App\Http\Controllers\AdminSellerApplicationController::class, 'index']);
