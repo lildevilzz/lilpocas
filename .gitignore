@@ -33,3 +33,7 @@ pg_dump
 cek-tulis.txt
 setup_roles.sql
 *.backup
+
+!storage/app/public/
+!storage/app/public/uploads/
+!storage/app/public/uploads/**
